@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Phone-sized smoke test (software GL: says nothing about real frame rate). usage: browser.py [outdir]"""
+import sys,os,threading,functools,http.server
+from playwright.sync_api import sync_playwright
+root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1] if len(sys.argv)>1 else '/tmp/shots';os.makedirs(out,exist_ok=True)
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=root));threading.Thread(target=srv.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{srv.server_port}/index.html';fail=0
+def check(ok,name):
+    global fail;fail+=not ok;print('PASSED' if ok else 'FAILED',name)
+with sync_playwright() as p:
+    for eng,args in (('chromium',['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']),('webkit',[])):
+        try:b=getattr(p,eng).launch(args=args)
+        except Exception as e:print('BLOCKED',eng,str(e).splitlines()[0]);continue
+        for w,h in ((390,844),(360,640),(844,390)):
+            c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True);pg=c.new_page();errs=[]
+            pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'Failed to load resource' not in m.text and errs.append(m.text))
+            pg.goto(url);pg.wait_for_timeout(2500)
+            if not pg.evaluate('!!window.__studio'):
+                print('BLOCKED',eng,'WebGL2 / app start',errs);c.close();break
+            check(pg.evaluate('__studio.game.on'),f'{eng} {w}x{h} starts in play mode')
+            box=pg.evaluate("(()=>{const r=document.getElementById('playbar').getBoundingClientRect();return [r.left,r.right,r.bottom]})()")
+            check(box[0]>=0 and box[1]<=w and box[2]<=h,f'{eng} {w}x{h} playbar fits {box}')
+            pg.tap('#btnList');check(pg.is_visible('#sheet'),f'{eng} {w}x{h} sheet opens')
+            if w==390:
+                pg.screenshot(path=f'{out}/{eng}-sheet.png');pg.tap('#btnList')
+                for i in (1,2,4,6,8):
+                    pg.evaluate(f'__studio.morph({i})')
+                    pg.wait_for_function("__studio.sim.state===0",timeout=90000);pg.wait_for_timeout(1500)
+                    pg.screenshot(path=f'{out}/{eng}-shape{i}.png')
+                    check(pg.evaluate("__studio.sim.pos.every(Number.isFinite)"),f'{eng} shape {i} formed, finite')
+                pg.tap('#btnList');pg.tap('#btnClip');pg.wait_for_function("document.getElementById('btnClip').textContent.includes('✓')",timeout=60000)
+                with pg.expect_download(timeout=30000) as dl: pg.evaluate("navigator.canShare=undefined");pg.tap('#btnClip')
+                check(os.path.getsize(dl.value.path())>10000,f'{eng} clip recorded ({dl.value.suggested_filename})')
+                with pg.expect_download(timeout=30000) as dl: pg.tap('#btnShare')
+                check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
+                pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
+                check(not pg.evaluate('__studio.game.on') and pg.evaluate('__studio.sim.n')==1600,f'{eng} back to studio')
+                pg.goto(url+'?x#s=2&m=1');pg.wait_for_timeout(1500)
+                check(pg.evaluate('__studio.game.shape===2&&__studio.mood.i===1'),f'{eng} shared link restores shape+mood')
+            else:
+                pg.keyboard.press('Escape');pg.screenshot(path=f'{out}/{eng}-{w}x{h}.png')
+            check(not errs,f'{eng} {w}x{h} no console errors {errs[:3]}');c.close()
+        b.close()
+srv.shutdown();sys.exit(1 if fail else 0)
