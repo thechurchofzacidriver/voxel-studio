@@ -1,5 +1,5 @@
 /* offline shell: network first for our own files, cache first for versioned CDN fonts */
-const V='voxel-v7',SHELL=['./','index.html','manifest.webmanifest','icons/icon-192.png'];
+const V='voxel-v8',SHELL=['./','index.html','manifest.webmanifest','icons/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==V&&n.startsWith('voxel-')).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

@@ -6,7 +6,7 @@ root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1]
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=root));threading.Thread(target=srv.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{srv.server_port}/index.html';fail=0
+url=f'http://127.0.0.1:{srv.server_port}/index.html#s=0';fail=0
 def check(ok,name):
     global fail;fail+=not ok;print('PASSED' if ok else 'FAILED',name)
 with sync_playwright() as p:
@@ -37,7 +37,7 @@ with sync_playwright() as p:
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
                 pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
                 check(not pg.evaluate('__studio.game.on') and pg.evaluate('__studio.sim.n')==1600,f'{eng} back to studio')
-                pg.goto(url+'?x#s=2&m=1');pg.wait_for_timeout(1500)
+                pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)
                 check(pg.evaluate('__studio.game.shape===2&&__studio.mood.i===1'),f'{eng} shared link restores shape+mood')
             else:
                 pg.keyboard.press('Escape');pg.screenshot(path=f'{out}/{eng}-{w}x{h}.png')

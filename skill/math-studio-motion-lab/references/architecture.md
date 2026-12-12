@@ -12,3 +12,9 @@
 - سنجش روی آیفون و اندروید واقعی (WebKit آزموده نشده)
 - حسگر کج‌کردن گوشی، «شکل امروز»، کشف‌ها
 - فرکتال‌های Raymarch واقعی Coral Studio در حالت بازی (روی موبایل سنگین‌اند؛ اول اندازه بگیر)
+
+## Story mode (v8)
+- `<script id="story">`: pure. `Story.compose(scene,n,seed)` → exactly n cubes (position, colour, size, glow, tag, pivot, birth time). `BEATS` holds the Persian script: `w` = tap/hold/mash/watch, `t` = seconds before a watcher is carried on.
+- Runtime (`TL`): own spring motion and camera, halo point pass, idle signals (max 3), endless seeded dreams, idle peek in free play (max 2 per session). The simulation and `home[]` are untouched.
+- Keep it invitational: signals never guilt the player, and skip is always visible.
+- Checks: `node scripts/check_story.js`; `scripts/story_flow.py` runs from the repo's `tests/` folder.
