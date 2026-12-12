@@ -336,9 +336,9 @@ function courtyard(dawn){
  for(const [x,y,r] of [[1.5,.45,.72],[.92,.05,.45],[1.95,0,.42]])L.push(disc(x,y,r,r*.82,(p,i)=>i%3?C.leaf:mix(C.leaf,C.mint,.45),{z:-.25,dome:.3,tag:'leaf',px:x,py:y}));
  for(const [x,y] of [[1.15,.55],[1.75,.8],[1.95,.2],[.85,0],[1.45,.15]])L.push(disc(x,y,.11,.11,C.red,{z:.2,d:3,glow:.35,at:5}));
  /* the pool with red fish */
- L.push(disc(-.3,-1.62,1.25,.42,(p,i)=>i%5?C.water:C.blue,{z:0,tag:'water',px:-.3,py:-1.62}));
- L.push(arc(-.3,-1.62,1.33,.48,0,TAU,.12,[.62,.72,.82],{z:.05}));
- for(let j=0;j<3;j++)L.push(disc(-.3,-1.62,.17,.07,C.red,{z:.2,tag:'fish'+j,d:4,glow:.4,px:-.3,py:-1.62,at:8+j*2}));
+ L.push(disc(-.6,-1.62,.95,.42,(p,i)=>i%5?C.water:C.blue,{z:0,tag:'water',px:-.6,py:-1.62}));
+ L.push(arc(-.6,-1.62,1.03,.48,0,TAU,.12,[.62,.72,.82],{z:.05}));
+ for(let j=0;j<3;j++)L.push(disc(-.6,-1.62,.15,.07,C.red,{z:.2,tag:'fish'+j,d:4,glow:.4,px:-.6,py:-1.62,at:8+j*2}));
  /* blossoms and lanterns arrive if you keep watching */
  for(let j=0;j<5;j++){const x=-2+j*.95,y=2.45-.22*Math.sin(j*1.9);L.push(disc(x,y,.07,.1,C.gold,{z:.1,glow:1,d:4,at:12+j*1.5,tag:'lantern',px:x,py:y}));}
  L.push(path([[-2.2,2.6],[-1,2.3],[0,2.62],[1,2.3],[2.2,2.55]],.025,C.wood,{z:.05,d:1.5,at:12}));
@@ -353,14 +353,14 @@ const SCENES={
  face:()=>[sky(1),...being(0,0,1.45)],
  body:()=>[sky(.7),...being(0,1.15,.95,{body:true,wave:true})],
  heart:()=>[sky(.7),...being(0,1.15,.95,{body:true,heart:true})],
- home:()=>[...courtyard(false),...being(.35,-.66,.34,{body:true,heart:true})],
+ home:()=>[...courtyard(false),...being(.92,-1.2,.34,{body:true,heart:true})],
  storm:()=>[scatter(-2.6,-1,2.6,3,C.blue,1.6,{tag:'rain',k:.7}),
   scatter(-2.3,-2.6,2.3,-1.7,(p,i)=>[C.wood,C.gray,C.brick,C.night][i%4],1.6,{depth:.8}),
   rect(-2.2,-2.6,2.2,-2.25,C.night,{d:.5}),
   path([[-1.9,-2.2],[-1.7,-1.3],[-1.35,-1.55]],.14,C.gray),path([[1.3,-2.2],[1.55,-1.2],[1.15,-.9]],.16,C.wood),
-  ...being(0,-.45,.52,{body:true,heart:true,sad:true,col:[.55,.56,.74]}),
-  disc(-.19,-.55,.04,.07,C.blue,{z:.5,glow:1,d:5,tag:'tear',px:-.19,py:-.55,at:3})],
- cage:()=>{const L=[sky(.5),...being(0,.45,.55,{body:true,heart:true,sad:true,col:[.7,.55,.68]})];
+  ...being(0,-.95,.52,{body:true,heart:true,sad:true,col:[.55,.56,.74]}),
+  disc(-.19,-1.05,.04,.07,C.blue,{z:.5,glow:1,d:5,tag:'tear',px:-.19,py:-1.05,at:3})],
+ cage:()=>{const L=[sky(.5),...being(0,-.6,.55,{body:true,heart:true,sad:true,col:[.7,.55,.68]})];
   for(let i=0;i<=6;i++){const x=-1.65+i*.55;L.push(path([[x,-2],[x,1.9]],.045,C.mint,{z:.55,glow:.45,tag:'bar',d:1.6,px:x,py:0}));}
   for(const y of [-2,1.9])L.push(path([[-1.65,y],[1.65,y]],.1,C.mint,{z:.55,glow:.45,tag:'bar',px:0,py:y}));
   for(let j=0;j<4;j++)L.push(path(Array.from({length:30},(_,i)=>[-2.4+i*.166,-2.5-j*.0+Math.sin(i*.5+j*1.6)*.18+ (j-1.5)*.16]),.02,C.violet,{z:-.6,d:1.5}));return L;},
@@ -376,15 +376,16 @@ const SCENES={
   L.push(path([[0,.88],[.1,1.18],[.34,1.3]],.08,C.red,{z:.35,glow:1,d:2}));
   for(const x of [-.08,.08])L.push(disc(x,.73,.035,.045,C.ink,{z:.7,d:5}));
   for(const x of [-.55,0,.55])L.push(path([[0,-.6],[x*.4,-1.4],[x,-2.35+Math.abs(x)*.3]],.13,C.red,{glow:.6,tag:'tail',px:0,py:-.6}));return L;},
- dawn:()=>[...courtyard(true),...being(.35,-.66,.34,{body:true,heart:true,wave:true,col:C.gold})],
+ dawn:()=>[...courtyard(true),...being(.92,-1.2,.34,{body:true,heart:true,wave:true,col:C.gold})],
  /* after the story: pictures that keep being born */
- dream(seed){const r=rng(seed*977+5),kind=seed%5,L=[sky(.8)],pal=[C.rose,C.gold,C.mint,C.violet,C.blue],p=i=>pal[(i+seed)%5];
+ dream(seed){const r=rng(seed*977+5),kind=seed%5,perch={x:-1.6,y:-1.75,ground:true},L=[sky(.8)],pal=[C.rose,C.gold,C.mint,C.violet,C.blue],p=i=>pal[(i+seed)%5];
   if(kind===0){for(let j=0;j<4;j++){const y0=-2.4+j*.55,ph=r()*6,h=1.7-j*.32;
+     if(j===3){perch.x=-1.2;perch.y=y0+h*Math.abs(Math.sin(perch.x*1.3+ph))*(1-Math.abs(perch.x)*.18)+.55;perch.ground=false;}
      L.push({a:3,c:mix(C.violet,C.night,j/3),f:(i,m,rr)=>{const x=-2.3+4.6*((i*.618034)%1),top=y0+h*Math.abs(Math.sin(x*1.3+ph))*(1-Math.abs(x)*.18);return [x,-2.6+(top+2.6)*Math.sqrt((i*.7548)%1),-1+j*.4];}});}
    L.push(disc(-.7+r()*1.4,1.5,.5,.5,C.white,{z:-1.1,glow:.7}));}
   else if(kind===1){for(let j=0;j<7;j++)L.push(path(Array.from({length:40},(_,i)=>[-2.4+i*.123,-.6-j*.3+Math.sin(i*.4+j*1.1)*.13]),.11,mix(C.mint,C.night,j/7),{z:j*.08,tag:'wave',px:j,py:0}));
    L.push(path([[-.6,-.25],[-.35,-.55],[.4,-.55],[.65,-.25],[-.6,-.25]],.1,C.wood,{z:.7,d:2,tag:'boat',px:0,py:-.4}));
-   L.push(path([[0,-.25],[0,1],[.7,-.05],[0,-.05]],.09,C.white,{z:.7,d:1.6,tag:'boat',px:0,py:-.4}));L.push(disc(1.2,1.6,.4,.4,C.gold,{z:-1,glow:1}));}
+   L.push(path([[0,-.25],[0,1],[.7,-.05],[0,-.05]],.09,C.white,{z:.7,d:1.6,tag:'boat',px:0,py:-.4}));L.push(disc(1.2,1.6,.4,.4,C.gold,{z:-1,glow:1}));perch.x=-.33;perch.y=.07;perch.ground=false;perch.ride=true;}
   else if(kind===2){const n=5+Math.floor(r()*7);for(let ring=1;ring<=4;ring++)L.push({a:ring,c:p(ring),glow:ring<2?1:.25,tag:'spin',px:ring,py:0,f:(i,m)=>{const a=i/m*TAU,q=ring*.47*(1+.22*Math.cos(n*a*(ring%2?1:2)));return [Math.cos(a)*q,Math.sin(a)*q,(ring%2)*.2];}});
    L.push(disc(0,0,.2,.2,C.white,{glow:1,d:2,z:.3}));}
   else if(kind===3){for(let ring=0;ring<3;ring++){const k=5+ring*3;for(let j=0;j<k;j++){const a=j/k*TAU+ring*.3,q=.35+ring*.5;
@@ -393,7 +394,10 @@ const SCENES={
   else{const grow=(x,y,a,len,w,d)=>{const x2=x+Math.cos(a)*len,y2=y+Math.sin(a)*len;L.push(path([[x,y],[x2,y2]],w,C.wood,{d:1.3}));
      if(d<4){grow(x2,y2,a+.45+r()*.3,len*.72,w*.68,d+1);grow(x2,y2,a-.45-r()*.3,len*.72,w*.68,d+1);}else L.push(disc(x2,y2,.17,.15,p(L.length%3),{z:.2,glow:.45,tag:'leaf',px:x2,py:y2,at:1+r()*5}));};
    grow(0,-2.5,Math.PI/2,1.35,.24,0);}
-  L.push(...being(-1.6,-1.75,.22,{body:true,heart:true,col:C.gold}));return L;}
+  const me=being(perch.x,perch.y,.22,{body:true,heart:true,col:C.gold});
+  if(perch.ride)L.push(...me.map(l=>({...l,z:undefined,f:(i,m,q)=>{const p=l.f(i,m,q);return [p[0],p[1],p[2]+.75];},tag:'boat',px:0,py:-.4,d:(l.d||1)*3})));
+  else{if(perch.ground)L.push(path([[perch.x-.4,perch.y-.57],[perch.x+.4,perch.y-.57]],.09,C.wood,{d:2}));L.push(...me);}
+  return L;}
 };
 
 /* exactly n cubes: {x,y,z,r,g,b,s,glow,tag[],px,py,at} */
@@ -1429,7 +1433,7 @@ function storyStep(dt){
    else if(tag==='rain'){y=3-((3-y+T*(2.6+rnd*1.6))%5.4);x-=(3-y)*.12;}
    else if(tag==='petal'){y=2.8-((2.8-y+T*(.18+rnd*.25))%5);x+=Math.sin(T*.8+rnd*30)*.25;}
    else if(tag==='water')y+=Math.sin(T*2+x*5)*.015;
-   else if(tag[0]==='f'&&tag[1]==='i'){const q=+tag[4],a=T*(.55+q*.12)*(q%2?-1:1)+q*2.1,h=a+(q%2?-1.57:1.57),dx=x-px,dy=y-py;x=px+Math.cos(a)*.78+dx*Math.cos(h)-dy*Math.sin(h)*.5;y=py+Math.sin(a)*.24+dx*Math.sin(h)*.4+dy;}
+   else if(tag[0]==='f'&&tag[1]==='i'){const q=+tag[4],a=T*(.55+q*.12)*(q%2?-1:1)+q*2.1,h=a+(q%2?-1.57:1.57),dx=x-px,dy=y-py;x=px+Math.cos(a)*.55+dx*Math.cos(h)-dy*Math.sin(h)*.5;y=py+Math.sin(a)*.24+dx*Math.sin(h)*.4+dy;}
    else if(tag==='lantern'){x+=Math.sin(T*1.1+px*2)*.05;gw*=.8+.2*Math.sin(T*3+px*9);}
    else if(tag==='window')gw*=.85+.15*Math.sin(T*5+rnd*3);
    else if(tag==='tear')y-=(TL.age*.45%1)*.55;
