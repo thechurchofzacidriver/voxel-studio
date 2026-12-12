@@ -270,7 +270,7 @@ body.story #playbar,body.story #hint{display:none}
   </section>
 </div>
     <div id="sheet" role="dialog" aria-label="شکل‌ها"><div id="found"></div><div id="sgrid"></div>
-      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnTale">داستان ✦</button><button id="btnStudio">استودیو</button></div></div>
+      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnTale">داستان ✦</button><button id="btnDance">رقص ♫</button><button id="btnStudio">استودیو</button></div></div>
 <button id="panelToggle">کنترل‌ها</button>
 
 <script id="story">
@@ -1497,6 +1497,7 @@ addEventListener('keydown',e=>{TL.freeIdle=0;if(TL.on&&(e.key===' '||e.key==='En
 $('btnSkip').addEventListener('click',()=>{try{localStorage.setItem('voxel-story','done');}catch(e){}endStory();say('بازی آزاد · داستان در ☰');});
 $('btnMute').addEventListener('click',()=>$('btnSound').click());
 $('btnTale').addEventListener('click',()=>startStory(0));
+$('btnDance').addEventListener('click',()=>{location.href='dance.html';});
 window.__studio.story=TL;window.__studio.goBeat=i=>{if(!TL.on)startStory(i);else goBeat(i);};
 
 rebuild();requestAnimationFrame(frame);enter();
