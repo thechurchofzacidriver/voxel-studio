@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0614">
-<title>Voxel Kinetic Math Studio — v6</title>
+<title>Voxel Kinetic Math Studio — v7</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -88,13 +88,14 @@ body.play #hint{top:calc(24px + env(safe-area-inset-top));padding:0 16px}
 body.play #playbar{max-width:calc(100vw - 16px);gap:8px}
 body.play #playbar .ibtn{height:44px;min-width:44px}
 #sheet{display:none}
-body.play #sheet.open{display:block;position:absolute;z-index:7;left:8px;right:8px;margin:auto;max-width:440px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:65%;overflow:auto;
+body.play #sheet.open{display:block;position:fixed;overscroll-behavior:contain;z-index:7;left:8px;right:8px;margin:auto;max-width:440px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:65%;overflow:auto;
  padding:14px;border-radius:18px;background:rgba(20,11,34,.95);border:1px solid var(--line2);touch-action:pan-y}
 .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .sgrid button,.sact button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--peach);font-size:12.5px;font-weight:700;cursor:pointer;padding:6px}
 .sgrid button.on{border-color:var(--coral);box-shadow:0 0 14px rgba(255,111,97,.35)}
-.sgrid button.fr{color:var(--mint)}
-.sact{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.sgrid button.seen{color:var(--mint)}
+.sgroup{font-size:11.5px;color:var(--coral2);margin:4px 0 8px}#found{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.sact{position:sticky;bottom:-14px;background:rgb(20,11,34);padding-bottom:14px;margin-bottom:-14px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .sact button{flex:1 1 30%}
 @media(max-width:600px){.brand{display:none}#top{padding:0 10px;gap:8px}.tab{padding:7px 10px}}
 </style>
@@ -251,8 +252,6 @@ body.play #sheet.open{display:block;position:absolute;z-index:7;left:8px;right:8
     <canvas id="fx"></canvas>
     <div id="hint" aria-live="polite"></div>
     <div id="playbar"><button class="ibtn wide" id="btnMood">حال‌وهوا</button><button class="ibtn" id="btnSound" aria-label="صدا" aria-pressed="true">♪</button><button class="ibtn wide" id="btnShape">شکل بعد ✦</button><button class="ibtn" id="btnList" aria-label="شکل‌ها و اشتراک" aria-expanded="false">☰</button></div>
-    <div id="sheet" role="dialog" aria-label="شکل‌ها"><div class="sgrid" id="sgrid"></div>
-      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnStudio">استودیو</button></div></div>
     <div id="hud">
       <span class="chip" id="hudName">سهمی (z = x² + y²)</span>
       <span class="chip" id="hudInfo">—</span>
@@ -260,6 +259,8 @@ body.play #sheet.open{display:block;position:absolute;z-index:7;left:8px;right:8
     </div>
   </section>
 </div>
+    <div id="sheet" role="dialog" aria-label="شکل‌ها"><div id="found"></div><div id="sgrid"></div>
+      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnStudio">استودیو</button></div></div>
 <button id="panelToggle">کنترل‌ها</button>
 
 <script id="sim">
@@ -507,9 +508,135 @@ function lorenz(n){
  for(let i=0;i<n;i++){let s=0;for(let k=0;k<every;k++)s=go();p.push(x/11,(z-25)/11,y/11);t.push(Math.min(1,s/220));}
  return {p,t,voxel:.022};
 }
-const KINDS={menger,sierpinski,bulb,coral,lorenz},cache=new Map();
+/* ---- classic geometry: polyhedra, parametric surfaces, curves, minimal surfaces ---- */
+const PHI=(1+Math.sqrt(5))/2, R2=.7548776662466927, frac=v=>v-Math.floor(v);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len=a=>Math.hypot(a[0],a[1],a[2]);
+/* centre, scale to radius R, colour by height */
+function finish(P,R,spacing,tone){
+ const n=P.length,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+ for(const q of P)for(let a=0;a<3;a++){lo[a]=Math.min(lo[a],q[a]);hi[a]=Math.max(hi[a],q[a]);}
+ const c=lo.map((v,a)=>(v+hi[a])/2);let r=1e-9;for(const q of P)r=Math.max(r,len(sub(q,c)));
+ const k=R/r,p=[],t=[];
+ for(let i=0;i<n;i++){const q=P[i];p.push((q[0]-c[0])*k,(q[1]-c[1])*k,(q[2]-c[2])*k);
+  t.push(tone?tone[i]:(q[1]-lo[1])/(hi[1]-lo[1]||1));}
+ return {p,t,voxel:Math.min(.07,Math.max(.016,spacing*k*.34))};
+}
+/* area-uniform sampling of f(u,v), u,v in [0,1] */
+function surface(f,R=2){return n=>{
+ const G=96,V=[];for(let j=0;j<=G;j++)for(let i=0;i<=G;i++)V.push(f(i/G,j/G));
+ const cum=new Float64Array(G*G);let sum=0;
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){const a=j*(G+1)+i,o=V[a];sum+=(len(cross(sub(V[a+1],o),sub(V[a+G+1],o)))+len(cross(sub(V[a+1],V[a+G+2]),sub(V[a+G+1],V[a+G+2]))))/2;cum[j*G+i]=sum;}
+ const P=[];let c=0;
+ for(let s=0;s<n;s++){const at=(s+.5)/n*sum;while(cum[c]<at)c++;P.push(f((c%G+frac(s*R2+.13))/G,((c/G|0)+frac(s*GA+.71))/G));}
+ return finish(P,R,Math.sqrt(sum/n));
+};}
+/* convex polyhedron from its vertices: faces are found, edges get 40% of the cubes so the shape reads */
+function solid(verts,R=1.9){return n=>{
+ const F=[],seen=new Set();
+ for(let i=0;i<verts.length;i++)for(let j=i+1;j<verts.length;j++)for(let k=j+1;k<verts.length;k++){
+  let m=cross(sub(verts[j],verts[i]),sub(verts[k],verts[i]));const l=len(m);if(l<1e-6)continue;m=m.map(v=>v/l);
+  let d=dot(m,verts[i]);const side=verts.map(v=>dot(m,v)-d);
+  if(side.some(v=>v>1e-4)&&side.some(v=>v<-1e-4))continue;
+  if(side.some(v=>v>1e-4)){m=m.map(v=>-v);d=-d;}
+  const on=verts.map((v,q)=>q).filter(q=>Math.abs(dot(m,verts[q])-d)<1e-4),key=on.join();
+  if(seen.has(key))continue;seen.add(key);
+  const c=[0,1,2].map(a=>on.reduce((s,q)=>s+verts[q][a],0)/on.length),e=sub(verts[on[0]],c),g=cross(m,e);
+  on.sort((a,b)=>Math.atan2(dot(sub(verts[a],c),g),dot(sub(verts[a],c),e))-Math.atan2(dot(sub(verts[b],c),g),dot(sub(verts[b],c),e)));
+  F.push({on,c});
+ }
+ const E=new Map(),T=[];let area=0,elen=0;
+ for(const {on,c} of F)for(let q=0;q<on.length;q++){const a=on[q],b=on[(q+1)%on.length];
+  E.set(a<b?a+'_'+b:b+'_'+a,[verts[a],verts[b]]);
+  const s=len(cross(sub(verts[a],c),sub(verts[b],c)))/2;area+=s;T.push({a:c,b:verts[a],c:verts[b],at:area});}
+ const edges=[...E.values()].map(([a,b])=>{elen+=len(sub(b,a));return {a,b,at:elen};});
+ const P=[],ne=Math.round(n*.4);let k=0;
+ for(let s=0;s<ne;s++){const at=(s+.5)/ne*elen;while(edges[k].at<at)k++;const e=edges[k],u=1-(e.at-at)/len(sub(e.b,e.a));P.push(e.a.map((v,a)=>v+(e.b[a]-v)*u));}
+ k=0;
+ for(let s=0;s<n-ne;s++){const at=(s+.5)/(n-ne)*area;while(T[k].at<at)k++;const t=T[k];let u=frac(s*R2+.29),v=frac(s*.5698402909980532+.53);if(u+v>1){u=1-u;v=1-v;}
+  P.push(t.a.map((x,a)=>x+(t.b[a]-x)*u+(t.c[a]-x)*v));}
+ return finish(P,R,Math.sqrt(area/n));
+};}
+const signs=(x,y,z)=>{const o=[];for(const a of x?[-x,x]:[0])for(const b of y?[-y,y]:[0])for(const c of z?[-z,z]:[0])o.push([a,b,c]);return o;};
+const ring=(m,r,y,off=0)=>Array.from({length:m},(_,i)=>[r*Math.cos((i+off)/m*TAU),y,r*Math.sin((i+off)/m*TAU)]);
+/* tube of radius r around a closed or open curve */
+function tube(path,r,R=2){
+ return surface((u,v)=>{const c=path(u),d=sub(path(u+.001),path(u-.001)),l=len(d)||1,m=d.map(x=>x/l);
+  let e=cross(m,Math.abs(m[1])<.9?[0,1,0]:[1,0,0]);const el=len(e);e=e.map(x=>x/el);const f=cross(m,e),a=v*TAU;
+  return c.map((x,i)=>x+(e[i]*Math.cos(a)+f[i]*Math.sin(a))*r);},R);
+}
+/* triply periodic minimal surfaces: seeds slide onto f=0 by Newton steps */
+function implicit(f,R=1.45){return n=>{
+ const P=[],W=Math.PI*1.5;
+ for(let s=1;P.length<n&&s<n*6;s++){
+  let q=[(frac(s*.8191725133961645)-.5)*2*W,(frac(s*.6710436067037893)-.5)*2*W,(frac(s*.5497004779019703)-.5)*2*W];
+  for(let it=0;it<5;it++){const v=f(...q),g=[0,1,2].map(a=>{const h=q.slice();h[a]+=.001;return (f(...h)-v)/.001;}),gg=dot(g,g)||1;q=q.map((x,a)=>x-v*g[a]/gg);}
+  if(Math.abs(f(...q))<.02&&q.every(x=>Math.abs(x)<=W))P.push(q);
+ }
+ while(P.length<n)P.push(P[P.length%97].map(x=>x+.05));
+ const o=finish(P,R*Math.sqrt(3),Math.sqrt(9*W*W*3/n)*.9);return o;
+};}
+const C=Math.cos,Sn=Math.sin;
+function superformula(a,m,n1,n2,n3){return (Math.abs(C(m*a/4))**n2+Math.abs(Sn(m*a/4))**n3)**(-1/n1);}
+/* every seed is a different supershape: the endless family */
+function supershape(n,seed=1){
+ const g=rng32(seed*2654435761>>>0),pick=()=>[3+Math.floor(g()*9),.4+g()*2,.6+g()*3,.6+g()*3],A=pick(),B=pick();
+ return surface((u,v)=>{const th=(u-.5)*TAU,ph=(v-.5)*Math.PI,r1=Math.min(2.5,superformula(th,...A)),r2=Math.min(2.5,superformula(ph,...B));
+  return [r1*C(th)*r2*C(ph),r2*Sn(ph),r1*Sn(th)*r2*C(ph)];})(n);
+}
+const GEOMETRY={
+ sphere:surface((u,v)=>{const y=1-2*v,q=Math.sqrt(Math.max(0,1-y*y));return [q*C(u*TAU),y,q*Sn(u*TAU)];},1.8),
+ cube:solid(signs(1,1,1)),
+ tetrahedron:solid([[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]]),
+ octahedron:solid([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]),
+ dodecahedron:solid([...signs(1,1,1),...signs(0,1/PHI,PHI),...signs(1/PHI,PHI,0),...signs(PHI,0,1/PHI)]),
+ icosahedron:solid([...signs(0,1,PHI),...signs(1,PHI,0),...signs(PHI,0,1)]),
+ pyramid:solid([...ring(4,1.2,-.6,.5),[0,1,0]]),
+ prism:solid([...ring(6,1,-.8),...ring(6,1,.8)]),
+ antiprism:solid([...ring(5,1.2,-.6),...ring(5,1.2,.6,.5)]),
+ cylinder:surface((u,v)=>[C(u*TAU),v*2.4-1.2,Sn(u*TAU)],1.8),
+ cone:surface((u,v)=>{const s=Math.sqrt(v);return [1.2*s*C(u*TAU),1.2-2.2*s,1.2*s*Sn(u*TAU)];},1.8),
+ capsule:surface((u,v)=>{const a=u*TAU;let y,r;
+  if(v<.3){const q=(v/.3-1)*Math.PI/2;r=C(q);y=-.8+Sn(q);}else if(v>.7){const q=(v-.7)/.3*Math.PI/2;r=C(q);y=.8+Sn(q);}else{r=1;y=(v-.5)*4;}
+  return [r*C(a),y,r*Sn(a)];},1.9),
+ torus:surface((u,v)=>{const a=u*TAU,b=v*TAU,q=1.4+.55*C(b);return [q*C(a),.55*Sn(b),q*Sn(a)];}),
+ hyperboloid:surface((u,v)=>{const h=v*2.4-1.2,r=.6*Math.sqrt(1+h*h*1.6);return [r*C(u*TAU),h,r*Sn(u*TAU)];},1.9),
+ mobius:surface((u,v)=>{const a=u*TAU,w=(v-.5)*.9,q=1.3+w*C(a/2);return [q*C(a),w*Sn(a/2),q*Sn(a)];}),
+ klein:surface((u,v)=>{const a=u*TAU,b=v*TAU,q=2+C(a/2)*Sn(b)-Sn(a/2)*Sn(2*b);return [q*C(a),Sn(a/2)*Sn(b)+C(a/2)*Sn(2*b),q*Sn(a)];}),
+ catenoid:surface((u,v)=>{const h=v*2.6-1.3,r=.7*Math.cosh(h);return [r*C(u*TAU),h,r*Sn(u*TAU)];},1.9),
+ helicoid:surface((u,v)=>{const a=(v-.5)*TAU*1.5,r=(u-.5)*2.6;return [r*C(a),a*.38,r*Sn(a)];}),
+ enneper:surface((u,v)=>{const a=(u-.5)*3,b=(v-.5)*3;return [a-a*a*a/3+a*b*b,(a*a-b*b),b-b*b*b/3+b*a*a];}),
+ dini:surface((u,v)=>{const a=u*TAU*2,b=.12+v*1.8;return [C(a)*Sn(b),C(b)+Math.log(Math.tan(b/2))+.2*a,Sn(a)*Sn(b)];}),
+ monkey:surface((u,v)=>{const x=(u-.5)*2,z=(v-.5)*2;return [x,.6*(x*x*x-3*x*z*z),z];}),
+ seashell:surface((u,v)=>{const a=u*TAU*3,b=v*TAU,k=Math.exp(a/(TAU*2.2)),r=k*(1+C(b))*.5;return [r*C(a),k*(Sn(b)*.55)-k*1.1,r*Sn(a)];}),
+ heart:surface((u,v)=>{const a=u*TAU,h=1-2*v,q=Math.sqrt(Math.max(0,1-h*h));
+  /* heart outline swept into a rounded solid */
+  return [Sn(a)**3*q*1.6,(13*C(a)-5*C(2*a)-2*C(3*a)-C(4*a))/10*q,h*.75];},1.8),
+ star:surface((u,v)=>{const a=u*TAU,h=1-2*v,q=Math.sqrt(Math.max(0,1-h*h)),r=q*(1+.55*C(5*a));return [r*Sn(a),r*C(a),h*.45];},1.9),
+ trefoil:tube(u=>{const a=u*TAU;return [Sn(a)+2*Sn(2*a),-Sn(3*a),C(a)-2*C(2*a)];},.42),
+ torusknot:tube(u=>{const a=u*TAU,q=2+C(5*a);return [q*C(2*a),Sn(5*a),q*Sn(2*a)];},.25),
+ helix:tube(u=>[C(u*TAU*5),(u-.5)*4,Sn(u*TAU*5)],.2),
+ dna:n=>{const P=[],tone=[],strand=Math.floor(n*.36);
+  for(let i=0;i<n;i++){const s=i<strand?0:i<2*strand?1:2,k=s<2?(i-s*strand)/strand:0;let q,u;
+   if(s<2){u=k;const a=u*TAU*2.5+s*Math.PI,g=i*GA;q=[C(a)+.09*C(g),(u-.5)*5+.09*Sn(g),Sn(a)+.09*Sn(g*1.7)];}
+   else{const j=i-2*strand,rungs=24,m=n-2*strand;u=(j%rungs+.5)/rungs;const a=u*TAU*2.5,w=((j/rungs|0)+.5)/Math.ceil(m/rungs)*2-1;q=[C(a)*w,(u-.5)*5+.04*Sn(j),Sn(a)*w];}
+   P.push(q);tone.push(s===0?.9:s===1?.55:.2);}
+  return finish(P,2.2,Math.sqrt(40/n),tone);},
+ galaxy:n=>{const P=[],tone=[],g=rng32(7);
+  for(let i=0;i<n;i++){const r=.08+2*g()**1.3,a=(i%3)/3*TAU+r*2.6+(g()-.5)*.7;P.push([r*C(a),(g()-.5)*.35*Math.exp(-r),r*Sn(a)]);tone.push(1-r/2.1);}
+  return finish(P,2.2,Math.sqrt(9/n),tone);},
+ koch:n=>{let L=[0,1,2,3].map(i=>[C(-i*TAU/3+Math.PI/2),Sn(-i*TAU/3+Math.PI/2)]);
+  for(let d=0;d<4;d++){const o=[];for(let i=0;i+1<L.length;i++){const [a,b]=[L[i],L[i+1]],x=(b[0]-a[0])/3,y=(b[1]-a[1])/3,p=[a[0]+x,a[1]+y],s=Math.sqrt(3)/2;
+     o.push(a,p,[p[0]+x/2-y*s,p[1]+x*s+y/2],[a[0]+2*x,a[1]+2*y]);}o.push(L[L.length-1]);L=o;}
+  const m=L.length-1,P=[];
+  for(let i=0;i<n;i++){const at=(i+.5)/n*m,k=at|0,u=at-k,a=L[k],b=L[k+1],layer=i%3;P.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,(layer-1)*.09]);}
+  return finish(P,2.1,.03);},
+ gyroid:implicit((x,y,z)=>Sn(x)*C(y)+Sn(y)*C(z)+Sn(z)*C(x)),
+ schwarz:implicit((x,y,z)=>C(x)+C(y)+C(z))
+};
+const KINDS={menger,sierpinski,bulb,coral,lorenz,...GEOMETRY},cache=new Map();
 function make(kind,n){
- const key=kind+n;if(!cache.has(key)){const g=KINDS[kind](n);cache.set(key,{home:Float32Array.from(g.p),t:g.t,voxel:g.voxel});}
+ const key=kind+':'+n;if(!cache.has(key)){const m=/^super(\d+)$/.exec(kind),g=m?supershape(n,+m[1]):KINDS[kind](n);
+  if(cache.size>24)cache.delete(cache.keys().next().value);cache.set(key,{home:Float32Array.from(g.p),t:g.t,voxel:g.voxel});}
  return cache.get(key);
 }
 return {make,kinds:Object.keys(KINDS)};
@@ -691,7 +818,7 @@ function draw(){
   let u=1,mx=0,my=0,mz=0;if(formedState||back){u=Math.min(1,Math.hypot(x-home[k],y-home[k+1],z-home[k+2])/far);u=u*u*(3-2*u);}
   const fh=geo.homeGrow||fine;grow[i]+=(fh+(1-fh)*u-grow[i])*.12;
   if(G.on){const c=sim.centre;dream(M.i,home[k]-c[0],home[k+1]-c[1],home[k+2]-c[2],sim.rnd[i],M.t,sim.radius,D);
-   const w=M.amp*(calm?.3:1)*(formedState?1:back?sim.settled/instances:0);mx=D[0]*w;my=D[1]*w;mz=D[2]*w;}
+   const w=M.amp*(calm?.3:1)*(geo.homeGrow?.3:1)*(formedState?1:back?sim.settled/instances:0);mx=D[0]*w;my=D[1]*w;mz=D[2]*w;}
   posData[j]=x+mx;posData[j+1]=y+my;posData[j+2]=z+mz;posData[j+3]=ang[i];posData[j+4]=grow[i];}
  const beat=G.on?M.level:0;
  gl.bindBuffer(gl.ARRAY_BUFFER,GL.dyn);gl.bufferSubData(gl.ARRAY_BUFFER,0,posData);
@@ -852,11 +979,16 @@ function createMusic(ac){
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 G={on:false,pts:new Map(),hold:null,trail:[],energy:0,idle:0,shape:0,studioAuto:motion.auto,pinch:null};
 const stage=$('stage'),fx=$('fx'),ctx=fx.getContext('2d');
-const SHAPES=[['سهمی',0],['مرجان زنده','coral'],['اسفنج منگر','menger'],['زین',2],['مندل‌بالب','bulb'],['موج',3],['هرم سرپینسکی','sierpinski'],['گل رز',null,0],['پروانهٔ لورنز','lorenz'],['موج ترکیبی',4],['اسپایروگراف',null,1],['استوانهٔ سهموی',1]];
+const SHAPES=[['سهمی',0],['مرجان زنده','coral'],['اسفنج منگر','menger'],['زین',2],['مندل‌بالب','bulb'],['موج',3],['هرم سرپینسکی','sierpinski'],['گل رز',null,0],['پروانهٔ لورنز','lorenz'],['موج ترکیبی',4],['اسپایروگراف',null,1],['استوانهٔ سهموی',1],
+ ['کره','sphere'],['مکعب','cube'],['چهاروجهی','tetrahedron'],['هشت‌وجهی','octahedron'],['دوازده‌وجهی','dodecahedron'],['بیست‌وجهی','icosahedron'],['هرم','pyramid'],['منشور','prism'],['پادمنشور','antiprism'],['استوانه','cylinder'],['مخروط','cone'],['کپسول','capsule'],['چنبره','torus'],['قلب','heart'],['ستاره','star'],
+ ['نوار موبیوس','mobius'],['بطری کلاین','klein'],['کاتنوئید','catenoid'],['هلیکوئید','helicoid'],['انپر','enneper'],['دینی','dini'],['هذلولی‌گون','hyperboloid'],['زین میمون','monkey'],['صدف','seashell'],['گره سه‌پر','trefoil'],['گره چنبره‌ای','torusknot'],['مارپیچ','helix'],['DNA','dna'],['کهکشان','galaxy'],['برف‌دانهٔ کخ','koch'],['جایروید','gyroid'],['شوارتز','schwarz'],['ابرشکل تصادفی ∞','super']];
+/* sheet groups, by shape index */
+const GROUPS=[['فرکتال و زنده',[1,2,4,6,8,39,40,41]],['احجام',[12,13,14,15,16,17,18,19,20,21,22,23,24,25,26]],['سطوح ریاضی',[0,3,5,9,11,27,28,29,30,31,32,33,34,42,43]],['منحنی و طرح',[7,10,35,36,37,38,44]]];
+let superSeed=1+(Date.now()/864e5|0)%9999; /* a new one every day, another on every visit to the button */
 function shapeGeometry(k){
  const [,surf,curve]=SHAPES[k],n=sim.n,N=Math.round(Math.sqrt(n));
  if(typeof surf==='string'){
-  const f=MathShapes.make(surf,n),FLIGHT=.03*Math.sqrt(1600/n)+.006;
+  const f=MathShapes.make(surf==='super'?'super'+superSeed:surf,n),FLIGHT=.03*Math.sqrt(1600/n)+.006;
   return {home:f.home,t:f.t,size:new Array(n).fill(FLIGHT),idx:new Uint32Array(0),hue:surf==='coral'?2:undefined,homeGrow:f.voxel/(FLIGHT*motion.cube)};
  }
  const home=new Float32Array(3*n),t=[],size=[],idx=[];
@@ -873,7 +1005,7 @@ function shapeGeometry(k){
 }
 /* same cubes, new destinations: they fly from one shape into the next */
 function morph(to){
- G.shape=typeof to==='number'?to:(G.shape+1)%SHAPES.length;G.idle=0;geo=shapeGeometry(G.shape);
+ G.shape=typeof to==='number'?to:(G.shape+1)%SHAPES.length;if(SHAPES[G.shape][1]==='super')superSeed=superSeed%9999+1;discover(G.shape);G.idle=0;geo=shapeGeometry(G.shape);
  sim=Sim.morph(sim,geo.home);lines=geo.idx.length;
  gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);
  uploadStatic();fit();if(SHAPES[G.shape][1]==='coral')pitchT=.15;say(SHAPES[G.shape][0]);markShape();
@@ -939,8 +1071,15 @@ $('btnPlay').addEventListener('click',enter);$('btnStudio').addEventListener('cl
 window.__studio.game=G;window.__studio.morph=morph;window.__studio.shapes=SHAPES;
 /* ---------- shape sheet, sharing, clips ---------- */
 function openSheet(on){$('sheet').classList.toggle('open',on);$('btnList').setAttribute('aria-expanded',on);}
-function markShape(){[...$('sgrid').children].forEach((b,i)=>b.classList.toggle('on',i===G.shape));}
-SHAPES.forEach(([name,kind],i)=>{const b=document.createElement('button');b.textContent=name;if(typeof kind==='string')b.className='fr';b.addEventListener('click',()=>{openSheet(false);morph(i);});$('sgrid').appendChild(b);});
+const buttons=[];
+let found=new Set([0]);try{found=new Set(JSON.parse(localStorage.getItem('voxel-found'))||[0]);}catch(e){}
+function markShape(){buttons.forEach((b,i)=>{b.classList.toggle('on',i===G.shape);b.classList.toggle('seen',found.has(i));});
+ $('found').textContent='کشف‌شده: '+fa(found.size,0)+' از '+fa(SHAPES.length,0);}
+function discover(i){if(found.has(i))return;found.add(i);try{localStorage.setItem('voxel-found',JSON.stringify([...found]));}catch(e){}}
+for(const [title,list] of GROUPS){
+ const h=document.createElement('div');h.className='sgroup';h.textContent=title;const g=document.createElement('div');g.className='sgrid';$('sgrid').append(h,g);
+ for(const i of list){const b=document.createElement('button');b.textContent=SHAPES[i][0];b.addEventListener('click',()=>{openSheet(false);morph(i);});buttons[i]=b;g.appendChild(b);}
+}
 $('btnList').addEventListener('click',()=>openSheet(!$('sheet').classList.contains('open')));
 stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#sheet,#playbar'))openSheet(false);},true);
 document.addEventListener('gesturestart',e=>e.preventDefault()); /* iOS page pinch */

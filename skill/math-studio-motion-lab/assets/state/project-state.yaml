@@ -1,5 +1,5 @@
 project: Math Studio
-current_version: v6
+current_version: v7
 direction: interactive-art-game
 architecture: standalone-html-webgl2
 verified:
