@@ -63,14 +63,30 @@ with sync_playwright() as p:
                     geometry_path=geometry_download.value.path()
                     try:
                         with open(geometry_path,encoding='utf-8') as geometry_file:
-                            geometry=json.load(geometry_file)
-                        valid=(geometry.get('schema')=='voxel-geometry' and
+                            bundle=json.load(geometry_file)
+                        files=bundle.get('files',{})
+                        stage=files.get('stage.json',{})
+                        geometry_ref=stage.get('geometry',{})
+                        geometry_path_in_bundle=geometry_ref.get('asset')
+                        geometry=files.get(geometry_path_in_bundle,{})
+                        manifest=bundle.get('manifest',{}).get('files',[])
+                        entries={entry.get('path'):entry for entry in manifest}
+                        valid=(bundle.get('schema')=='voxel-stage-package' and
+                               bundle.get('packageVersion')==1 and
+                               stage.get('schema')=='voxel-stage' and
+                               stage.get('schemaVersion')==1 and
+                               isinstance(stage.get('stageId'),str) and
+                               geometry_ref.get('geometryId')==geometry.get('geometryId') and
+                               geometry.get('schema')=='voxel-geometry' and
                                geometry.get('formatVersion')==1 and
-                               isinstance(geometry.get('geometryId'),str) and
-                               geometry['geometryId'].startswith('studio-') and
+                               geometry.get('geometryId','').startswith('studio-') and
                                isinstance(geometry.get('points'),list) and len(geometry['points'])>0 and
                                isinstance(geometry.get('edges'),list) and
-                               all(len(point.get('position',[]))==3 for point in geometry['points']))
+                               all(len(point.get('position',[]))==3 and
+                                   all(isinstance(value,(int,float)) for value in point['position'])
+                                   for point in geometry['points']) and
+                               len(manifest)==2 and set(entries)==set(files) and
+                               'stage.json' in entries and geometry_path_in_bundle in entries)
                     except (OSError,ValueError,TypeError,AttributeError):
                         valid=False
                     check(valid,f'{eng} real Studio stage package downloads and validates')
