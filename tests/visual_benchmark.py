@@ -37,7 +37,7 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
       window.__studio.game.shape === shape &&
       window.__studio.sim.state === state &&
       window.__studio.sim.settled === window.__studio.sim.n &&
-      !document.body.classList.contains('play') &&
+      document.body.classList.contains('play') &&
       getComputedStyle(document.querySelector('#playbar')).display !== 'none'
     """, arg=[expected_shape, expected_state], timeout=90000)
     page.wait_for_timeout(1200)
@@ -57,8 +57,8 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
     })""")
     if data["shape"] != expected_shape or data["simulationState"] != expected_state:
         raise RuntimeError(f"Unexpected capture state for {slug}: {data}")
-    if data["settled"] != data["particleCount"] or data["playMode"] or not data["playbarVisible"]:
-        raise RuntimeError(f"Capture is not a stable studio frame for {slug}: {data}")
+    if data["settled"] != data["particleCount"] or not data["playMode"] or not data["playbarVisible"]:
+        raise RuntimeError(f"Capture is not a stable play-mode frame for {slug}: {data}")
     data.update({"scene": scene, "file": f"{slug}.png", "label": label})
     records.append(data)
     print("CAPTURED", scene, data, flush=True)
