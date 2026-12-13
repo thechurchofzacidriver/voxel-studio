@@ -1,9 +1,29 @@
-project: Math Studio
-current_version: v7
-direction: interactive-art-game
-architecture: standalone-html-webgl2
-verified:
-  exact_reformation: node-test
-  browser: headless-chrome-software-gl-phone-viewports
-  webkit_iphone: false
-  real_gpu_performance: false
+project: Voxel Studio
+product_identity: universe
+visual_direction: hybrid
+evolution_mode: continuous
+repository: thechurchofzacidriver/voxel-studio
+default_branch: main
+main_experience: index.html
+related_experiences:
+  - coral-studio.html
+  - dance.html
+architecture:
+  current: standalone-html-webgl2
+  simulation_block: script#sim
+  geometry_block: script#shapes
+  build_system: none-documented
+  target_architecture: layered-universe
+  migration_authorized: false
+contracts:
+  immutable_home_positions: true
+  deterministic_shape_generation: true
+  exact_reconstruction: required
+quality:
+  real_ios_device_verified: false
+  real_android_device_verified: false
+  real_gpu_performance_verified: false
+  visual_baseline_suite: pending
+audit:
+  status: documentation-baseline-only
+  note: "README feature narrative and repository HEAD version label differ; verify current features against code before changing product-state claims."

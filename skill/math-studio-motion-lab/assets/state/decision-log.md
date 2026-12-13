@@ -1,7 +1,11 @@
-# Decision log
+# Decision Log
 
-- DEC-001 standalone HTML + raw WebGL2
-- DEC-002 immutable home positions
-- DEC-003 CPU simulation for v2 (testable; adequate up to ~11k in Node)
-- DEC-004 direction: viral art game; no manipulative retention mechanics
-- DEC-005 fractals as voxel point sets, not raymarching, so the same cubes morph between them
+- DEC-001 — ACCEPTED — حفظ معماری standalone HTML + raw WebGL2 به‌عنوان خط مبنا؛ مهاجرت نیازمند تأیید.
+- DEC-002 — ACCEPTED — آرایه home[] تغییرناپذیر؛ بازسازی دقیق الزامی.
+- DEC-003 — ACCEPTED — simulation جدا از DOM و قابل آزمون باقی بماند.
+- DEC-004 — ACCEPTED — تجربه هنری تعاملی بدون مکانیک‌های دست‌کاری‌گرانه retention.
+- DEC-005 — ACCEPTED — شکل‌های فرکتالی به‌صورت voxel point sets برای امکان morph.
+- DEC-006 — ACCEPTED — هویت محصول Voxel Studio برابر Universe است.
+- DEC-007 — ACCEPTED — زبان بصری Hybrid: voxel خوانا + متریال و نورپردازی پیشرفته.
+- DEC-008 — ACCEPTED — تکامل Continuous: پژوهش و پیشنهاد مستمر؛ تغییر پایدار با تأیید انسانی.
+- DEC-009 — ACCEPTED — مستندات در مخزن اصلی و شاخه بازبینی انجام شوند؛ main تا تأیید PR دست‌نخورده بماند.
