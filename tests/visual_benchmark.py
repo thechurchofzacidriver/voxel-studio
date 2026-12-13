@@ -60,6 +60,9 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
     if data["settled"] != data["particleCount"] or not data["playMode"] or not data["playbarVisible"]:
         raise RuntimeError(f"Capture is not a stable play-mode frame for {slug}: {data}")
     data.update({"scene": scene, "file": f"{slug}.png", "label": label})
+    # Persist the actual frame as well as its manifest metadata; without this,
+    # the workflow could report six captures while uploading no scene images.
+    page.screenshot(path=os.path.join(OUT, data["file"]), full_page=False)
     records.append(data)
     print("CAPTURED", scene, data, flush=True)
 
