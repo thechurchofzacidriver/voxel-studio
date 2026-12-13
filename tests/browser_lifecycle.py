@@ -40,11 +40,13 @@ try:
 
         # Test a running game round trip.
         if page.locator("#btnPause").inner_text().strip() == "ادامه":
-            page.locator("#btnPause").click()
+            page.evaluate("document.querySelector('#btnPause').click()")
         original_shape = page.evaluate("__studio.game.shape")
         page.evaluate("""() => {
           const root = document.createElement('section');
           root.id = 'lifecycle-studio-root';
+          root.textContent = 'Studio lifecycle test surface';
+          root.style.cssText = 'min-width:240px;min-height:120px';
           root.hidden = true;
           document.body.appendChild(root);
           window.__lifecycleCalls = [];
@@ -76,7 +78,7 @@ try:
 
         # Test that an already-paused game remains paused after the round trip.
         if page.locator("#btnPause").inner_text().strip() != "ادامه":
-            page.locator("#btnPause").click()
+            page.evaluate("document.querySelector('#btnPause').click()")
         page.evaluate("() => window.__voxelModes.switchTo('studio')")
         page.evaluate("() => window.__voxelModes.switchTo('game')")
         check(page.locator("#btnPause").inner_text().strip() == "ادامه",
@@ -86,10 +88,12 @@ try:
         page.reload()
         page.wait_for_function("!!window.__voxelModes && !!window.__studio", timeout=30000)
         if page.locator("#btnPause").inner_text().strip() == "ادامه":
-            page.locator("#btnPause").click()
+            page.evaluate("document.querySelector('#btnPause').click()")
         page.evaluate("""() => {
           const root = document.createElement('section');
           root.id = 'failing-studio-root';
+          root.textContent = 'Failing studio test surface';
+          root.style.cssText = 'min-width:240px;min-height:120px';
           root.hidden = true;
           document.body.appendChild(root);
           window.__voxelModes.registerStudio(root, {
