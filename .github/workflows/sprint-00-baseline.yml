@@ -68,6 +68,9 @@ jobs:
       - name: Mobile and browser smoke tests
         run: python tests/browser.py artifacts/browser
 
+      - name: Game/studio browser lifecycle round-trip
+        run: python tests/browser_lifecycle.py
+
       - name: Capture six visual reference scenes
         run: python tests/visual_benchmark.py artifacts/visual
 
