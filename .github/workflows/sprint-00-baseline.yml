@@ -59,6 +59,9 @@ jobs:
       - name: Mobile and browser smoke tests
         run: python tests/browser.py artifacts/browser
 
+      - name: Capture six visual reference scenes
+        run: python tests/visual_benchmark.py artifacts/visual
+
       - name: Upload baseline screenshots
         if: always()
         uses: actions/upload-artifact@v4
