@@ -50,6 +50,9 @@ jobs:
       - name: Story composition invariants
         run: node tests/check_story.js
 
+      - name: Stage Data export and independent-load contract
+        run: node tests/stage_data_contract.mjs
+
       - name: Story interaction flow
         run: python tests/story_flow.py artifacts/story
 
