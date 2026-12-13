@@ -30,9 +30,25 @@ with sync_playwright() as p:
                     pg.wait_for_function("__studio.sim.state===0",timeout=90000);pg.wait_for_timeout(1500)
                     pg.screenshot(path=f'{out}/{eng}-shape{i}.png')
                     check(pg.evaluate("__studio.sim.pos.every(Number.isFinite)"),f'{eng} shape {i} formed, finite')
-                pg.tap('#btnList');pg.tap('#btnClip');pg.wait_for_function("document.getElementById('btnClip').textContent.includes('✓')",timeout=60000)
-                with pg.expect_download(timeout=30000) as dl: pg.evaluate("navigator.canShare=undefined");pg.tap('#btnClip')
-                check(os.path.getsize(dl.value.path())>10000,f'{eng} clip recorded ({dl.value.suggested_filename})')
+                # Recording is optional across browser engines. Skip only when the
+                # required browser APIs/codecs are genuinely unavailable; if the
+                # browser advertises support, a recording failure remains a failure.
+                recording=pg.evaluate("""() => {
+                    const apis=typeof window.MediaRecorder==='function' &&
+                        typeof HTMLCanvasElement.prototype.captureStream==='function';
+                    const codecs=apis ? ['video/mp4','video/webm;codecs=vp9,opus','video/webm']
+                        .filter(t=>MediaRecorder.isTypeSupported(t)) : [];
+                    return {apis,codecs};
+                }""")
+                if not recording['apis'] or not recording['codecs']:
+                    print('SKIPPED',eng,'clip recording unsupported',recording)
+                else:
+                    pg.tap('#btnList');pg.tap('#btnClip')
+                    pg.wait_for_function("document.getElementById('btnClip').textContent.includes('✓')",timeout=20000)
+                    with pg.expect_download(timeout=30000) as dl:
+                        pg.evaluate("Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})")
+                        pg.tap('#btnClip')
+                    check(os.path.getsize(dl.value.path())>10000,f'{eng} clip recorded ({dl.value.suggested_filename})')
                 with pg.expect_download(timeout=30000) as dl: pg.tap('#btnShare')
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
                 pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
