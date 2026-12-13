@@ -38,7 +38,7 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright pillow
           python -m playwright install --with-deps chromium webkit
 
       - name: Simulation invariants
@@ -61,6 +61,12 @@ jobs:
 
       - name: Capture six visual reference scenes
         run: python tests/visual_benchmark.py artifacts/visual
+
+      - name: Silhouette observatory contract test
+        run: python tests/visual_silhouette_selftest.py
+
+      - name: Measure reference silhouette diagnostics
+        run: python tests/visual_silhouette.py artifacts/visual
 
       - name: Build and validate visual quality report
         run: python tests/visual_report.py artifacts/visual
