@@ -47,18 +47,26 @@ Absurdity, deadpan humor, strange transformations, unexpected mini-experiences, 
 - Can humor coexist with consequence, rather than dissolving every serious moment?
 - Is the surreal element integrated into the world's own rules?
 
-## A darker and more political narrative layer
+## A class-centered and structural critique of power
 
-Political depth should be expressed through lived systems and consequences, not slogans pasted onto the world. Possible narrative materials include:
-- who controls shared resources, tools, spaces, information, or movement;
-- who performs invisible labor and who benefits from it;
-- how rules distribute safety, access, opportunity, and risk;
-- how ordinary characters adapt, cooperate, resist, compromise, or misunderstand;
-- how institutions shape everyday life, including through apparently neutral procedures.
+The political foundation is **class analysis and the critique of structures of power**. The narrative should not substitute an individual-rights or abstract human-rights framework for an analysis of material relations, class interests, ownership, production, and the institutions that reproduce them.
 
-These are thematic possibilities, not predetermined plot points. The story should avoid reducing characters to representatives of political positions or turning every interaction into a lecture. Let players encounter systems, observe their effects, make choices where appropriate, and interpret contradictions.
+The central questions are structural:
+- Who owns or controls the means of production, land, tools, infrastructure, and shared resources?
+- Who performs necessary and surplus-producing labor, under what conditions, and who appropriates its products?
+- How are wealth, property, authority, and decision-making power distributed between classes?
+- Through what institutions, laws, cultural forms, and everyday practices are class relations reproduced?
+- How do economic power and political power reinforce one another?
+- How do class interests generate conflict, organization, solidarity, resistance, concessions, and changes in collective consciousness?
+- How are divisions within the working population produced or maintained, and whose interests do those divisions serve?
 
-**Tone principle:** dark in consequence, playful in expression when earned, humane toward characters, and precise about the systems being criticized.
+Individual suffering and unequal treatment may appear in the story, but they should be situated in their material and institutional causes. They are not the final explanatory frame. Avoid reducing structural conflict to the misconduct of a few villains, a generic appeal to kindness, or a checklist of individual rights.
+
+Characters should occupy concrete positions within material relations. Their choices, contradictions, alliances, limits, and changing consciousness should emerge from those positions without turning them into flat class stereotypes or mouthpieces for exposition.
+
+**Narrative principle:** make the structure perceptible through lived experience—work, ownership, scarcity, exchange, dependence, discipline, conflict, and collective action. Let the player discover how power operates, whose interests it serves, and how it may be contested.
+
+**Tone principle:** politically substantive rather than slogan-driven; dark where material consequences demand it; capable of absurdity, tenderness, and humor without neutralizing class conflict.
 
 ## Integration with the Voxel Studio roadmap
 
