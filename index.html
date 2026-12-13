@@ -1237,7 +1237,7 @@ function frame(now){
  const real=(now-(frame.last||now))/1000,dt=Math.min(.05,real);frame.last=now;
  if(real>0)fps+=(1/real-fps)*.05;
  const ease=1-Math.exp(-dt*8);yaw+=(yawT-yaw)*ease;pitch+=(pitchT-pitch)*ease;dist+=(distT-dist)*ease;
- if(TL.on){storyStep(dt);if(!TL.on)return;atmosphere(dt);resize();storyDraw();storyFx();if(REC.on)compose();if(now-hudAt>200){hudAt=now;adapt();}return;}
+ if(TL.on){if(!paused)storyStep(dt);if(!TL.on)return;atmosphere(paused?0:dt);resize();storyDraw();storyFx();if(REC.on&&!paused)compose();if(now-hudAt>200){hudAt=now;adapt();}return;}
  if(G.on&&!G.pts.size&&!$('sheet').classList.contains('open')){TL.freeIdle+=real<1?real:0;if(TL.freeIdle>25&&TL.peeks<2&&sim.state===Sim.ST.FORMED){TL.freeIdle=0;peekStory();return;}}else TL.freeIdle=0;
  if(dirty)rebuild();else if(recolor)uploadStatic();
  if(!paused){
@@ -1710,6 +1710,42 @@ $('btnMute').addEventListener('click',()=>$('btnSound').click());
 $('btnTale').addEventListener('click',()=>startStory(0));
 $('btnDance').addEventListener('click',()=>{location.href='dance.html';});
 window.__studio.story=TL;window.__studio.goBeat=i=>{if(!TL.on)startStory(i);else goBeat(i);};
+
+// Phase 1 lifecycle bridge: suspend/resume without calling leave(), which resets game state.
+let modePauseSnapshot=null;
+const gameModeAdapter={
+ suspend(){
+  if(modePauseSnapshot===null)modePauseSnapshot=paused;
+  paused=true;
+  $('btnPause').textContent='ادامه';
+  updateHud();
+ },
+ resume(){
+  if(modePauseSnapshot!==null){paused=modePauseSnapshot;modePauseSnapshot=null;}
+  $('btnPause').textContent=paused?'ادامه':'مکث';
+  updateHud();
+ }
+};
+const modeManager=new VoxelModes.ModeManager({initialMode:'game'});
+modeManager.register('game',gameModeAdapter);
+const studioHost=new VoxelModes.StudioHost();
+window.__voxelModes=Object.freeze({
+ manager:modeManager,
+ studioHost,
+ registerStudio(root,adapter){
+  if(!root)throw new TypeError('A Studio root element is required');
+  studioHost.attach(root,adapter);
+  modeManager.register('studio',{
+   activate:ctx=>studioHost.activate(ctx),
+   resume:ctx=>studioHost.activate(ctx),
+   suspend:ctx=>studioHost.suspend(ctx),
+   dispose:ctx=>studioHost.dispose(ctx)
+  });
+  return modeManager;
+ },
+ switchTo(mode,context){return modeManager.switchTo(mode,context);},
+ snapshot(){return modeManager.snapshot();}
+});
 
 rebuild();requestAnimationFrame(frame);enter();
 {let saved=null;try{saved=localStorage.getItem('voxel-story');}catch(e){}
