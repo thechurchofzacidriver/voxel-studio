@@ -73,7 +73,7 @@ with sync_playwright() as p:
                                all(len(point.get('position',[]))==3 for point in geometry['points']))
                     except (OSError,ValueError,TypeError,AttributeError):
                         valid=False
-                    check(valid,f'{eng} real Studio geometry JSON downloads and validates')
+                    check(valid,f'{eng} real Studio stage package downloads and validates')
                 else:
                     check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)
