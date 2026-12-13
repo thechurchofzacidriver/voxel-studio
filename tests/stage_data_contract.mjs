@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { exportGeometryAsset, validateGeometryAsset, createStagePackage, loadStageGeometry } from "../stage-tools/geometry-package.js";
+import { exportGeometryAsset, validateGeometryAsset, createStagePackage, loadStageGeometry } from "../stage-tools/geometry-package.mjs";
 
 // A deterministic sphere-like point sample, matching the renderer-neutral data
 // shape produced by Studio's current geometry pipeline (xyz + t + size + edges).
