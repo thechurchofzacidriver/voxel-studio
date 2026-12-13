@@ -91,3 +91,60 @@ export function loadStageGeometry(stage, asset) {
     edges: new Uint32Array(asset.edges.flat())
   };
 }
+
+
+/** Create a portable, single-file bundle containing stage.json and its geometry asset.
+ * The manifest uses FNV-1a for accidental-corruption detection, not cryptographic trust.
+ */
+export function createStageBundle({ stage, geometryAsset }) {
+  validateGeometryAsset(geometryAsset);
+  if (!stage || stage.schema !== STAGE_SCHEMA || stage.schemaVersion !== 1 ||
+      stage.geometry?.geometryId !== geometryAsset.geometryId) fail("stage and geometry asset do not match");
+  const geometryPath = stage.geometry.asset;
+  if (typeof geometryPath !== "string" || !geometryPath.startsWith("assets/geometry/") ||
+      geometryPath.includes("..") || geometryPath.startsWith("/")) fail("unsafe geometry asset path");
+  const files = {
+    "stage.json": structuredClone(stage),
+    [geometryPath]: structuredClone(geometryAsset)
+  };
+  const entries = Object.entries(files).map(([path, value]) => {
+    const content = JSON.stringify(value);
+    let hash = 0x811c9dc5;
+    for (const byte of new TextEncoder().encode(content)) {
+      hash ^= byte;
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return { path, mediaType: "application/json", byteLength: new TextEncoder().encode(content).length,
+      checksum: "fnv1a32:" + hash.toString(16).padStart(8, "0") };
+  });
+  return {
+    schema: "voxel-stage-package",
+    packageVersion: 1,
+    manifest: { files: entries },
+    files
+  };
+}
+
+export function validateStageBundle(bundle) {
+  if (!bundle || bundle.schema !== "voxel-stage-package" || bundle.packageVersion !== 1 ||
+      !bundle.files || !Array.isArray(bundle.manifest?.files)) fail("unsupported stage package/version");
+  const listed = new Set();
+  for (const entry of bundle.manifest.files) {
+    if (!entry || typeof entry.path !== "string" || listed.has(entry.path) ||
+        !Object.hasOwn(bundle.files, entry.path)) fail("manifest contains a missing or duplicate file");
+    listed.add(entry.path);
+    const content = JSON.stringify(bundle.files[entry.path]);
+    const bytes = new TextEncoder().encode(content);
+    let hash = 0x811c9dc5;
+    for (const byte of bytes) { hash ^= byte; hash = Math.imul(hash, 0x01000193) >>> 0; }
+    if (entry.byteLength !== bytes.length ||
+        entry.checksum !== "fnv1a32:" + hash.toString(16).padStart(8, "0")) fail("package file integrity check failed");
+  }
+  if (listed.size !== Object.keys(bundle.files).length ||
+      !listed.has("stage.json")) fail("manifest does not cover every package file");
+  const stage = bundle.files["stage.json"];
+  const geometryPath = stage?.geometry?.asset;
+  if (!geometryPath || !listed.has(geometryPath)) fail("stage geometry asset is missing");
+  const loaded = loadStageGeometry(stage, bundle.files[geometryPath]);
+  return { stage, geometry: loaded };
+}
