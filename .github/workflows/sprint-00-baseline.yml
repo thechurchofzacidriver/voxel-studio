@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - voxel-universe/sprint-00-baseline
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
