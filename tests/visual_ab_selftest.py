@@ -44,7 +44,8 @@ def main():
                         "--after", str(after), "--out", str(out)], check=True)
         report = json.loads((out / "ab-manifest.json").read_text(encoding="utf-8"))
         assert len(report["scenes"]) == 6
-        assert report["scenes"][0]["changed_pixels"] > 0
+        changed_scene = next(item for item in report["scenes"] if item["filename"] == "math-surface.png")
+        assert changed_scene["changed_pixels"] > 0
         assert all((out / item["ab_image"]).is_file() for item in report["scenes"])
         assert all((out / item["diff_image"]).is_file() for item in report["scenes"])
         assert (out / "index.html").is_file()
