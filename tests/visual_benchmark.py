@@ -86,6 +86,16 @@ try:
             page.locator("#btnSkip").click()
             page.wait_for_timeout(700)
 
+        # The product intentionally opens a story peek after 25 seconds of
+        # inactivity. That behavior is useful in normal play but would make a
+        # long visual benchmark nondeterministic, so disable peeks in this run.
+        page.evaluate("""() => {
+            const story = window.__studio.story;
+            if (!story) throw new Error("Story controller is unavailable");
+            story.peeks = 2;
+            story.freeIdle = 0;
+        }""")
+
         # Stable reference forms: math surface, fractal, organic coral, curve.
         scenes = [
             (0, "math-surface", "Math surface"),
