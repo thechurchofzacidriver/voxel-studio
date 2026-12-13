@@ -48,6 +48,17 @@ def main():
         assert all((out / item["ab_image"]).is_file() for item in report["scenes"])
         assert all((out / item["diff_image"]).is_file() for item in report["scenes"])
         assert (out / "index.html").is_file()
+
+        # A mismatched capture must be rejected before producing a misleading comparison.
+        bad = root / "bad"
+        make_capture(bad, "bad-candidate")
+        with Image.new("RGB", (31, 24), (0, 0, 0)) as wrong_size:
+            wrong_size.save(bad / SCENES[0])
+        rejected = subprocess.run([sys.executable, str(SCRIPT), "--before", str(before),
+                                   "--after", str(bad), "--out", str(root / "rejected")],
+                                  capture_output=True, text=True)
+        assert rejected.returncode != 0
+        assert "dimensions do not match manifest viewport" in rejected.stderr
     print("PASSED: visual A/B comparator synthetic contract")
 
 
