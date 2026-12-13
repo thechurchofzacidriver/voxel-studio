@@ -62,6 +62,9 @@ jobs:
       - name: Capture six visual reference scenes
         run: python tests/visual_benchmark.py artifacts/visual
 
+      - name: Build and validate visual quality report
+        run: python tests/visual_report.py artifacts/visual
+
       - name: Upload baseline screenshots
         if: always()
         uses: actions/upload-artifact@v4
