@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Phone-sized smoke test (software GL: says nothing about real frame rate). usage: browser.py [outdir]"""
-import sys,os,threading,functools,http.server
+import sys,os,json,threading,functools,http.server
 from playwright.sync_api import sync_playwright
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1] if len(sys.argv)>1 else '/tmp/shots';os.makedirs(out,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -55,6 +55,27 @@ with sync_playwright() as p:
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
                 pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
                 check(not pg.evaluate('__studio.game.on') and pg.evaluate('__studio.sim.n')==1600,f'{eng} back to studio')
+                # Exercise the real Studio → JSON download path, then validate the
+                # downloaded artifact rather than only testing a synthetic fixture.
+                if pg.locator('#btnGeometryExport').count():
+                    with pg.expect_download(timeout=30000) as geometry_download:
+                        pg.tap('#btnGeometryExport')
+                    geometry_path=geometry_download.value.path()
+                    try:
+                        with open(geometry_path,encoding='utf-8') as geometry_file:
+                            geometry=json.load(geometry_file)
+                        valid=(geometry.get('schema')=='voxel-geometry' and
+                               geometry.get('formatVersion')==1 and
+                               isinstance(geometry.get('geometryId'),str) and
+                               geometry['geometryId'].startswith('studio-') and
+                               isinstance(geometry.get('points'),list) and len(geometry['points'])>0 and
+                               isinstance(geometry.get('edges'),list) and
+                               all(len(point.get('position',[]))==3 for point in geometry['points']))
+                    except (OSError,ValueError,TypeError,AttributeError):
+                        valid=False
+                    check(valid,f'{eng} real Studio geometry JSON downloads and validates')
+                else:
+                    check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)
                 check(pg.evaluate('__studio.game.shape===2&&__studio.mood.i===1'),f'{eng} shared link restores shape+mood')
             else:
