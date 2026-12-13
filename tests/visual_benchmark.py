@@ -37,7 +37,7 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
       window.__studio.game.shape === shape &&
       window.__studio.sim.state === state &&
       window.__studio.sim.settled === window.__studio.sim.n &&
-      !document.body.classList.contains('play') &&
+      document.body.classList.contains('play') &&
       getComputedStyle(document.querySelector('#playbar')).display !== 'none'
     """, arg=[expected_shape, expected_state], timeout=90000)
     page.wait_for_timeout(1200)
@@ -57,9 +57,12 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
     })""")
     if data["shape"] != expected_shape or data["simulationState"] != expected_state:
         raise RuntimeError(f"Unexpected capture state for {slug}: {data}")
-    if data["settled"] != data["particleCount"] or data["playMode"] or not data["playbarVisible"]:
-        raise RuntimeError(f"Capture is not a stable studio frame for {slug}: {data}")
+    if data["settled"] != data["particleCount"] or not data["playMode"] or not data["playbarVisible"]:
+        raise RuntimeError(f"Capture is not a stable play-mode frame for {slug}: {data}")
     data.update({"scene": scene, "file": f"{slug}.png", "label": label})
+    # Persist the actual frame as well as its manifest metadata; without this,
+    # the workflow could report six captures while uploading no scene images.
+    page.screenshot(path=os.path.join(OUT, data["file"]), full_page=False)
     records.append(data)
     print("CAPTURED", scene, data, flush=True)
 
@@ -85,6 +88,16 @@ try:
         if page.locator("#btnSkip").is_visible():
             page.locator("#btnSkip").click()
             page.wait_for_timeout(700)
+
+        # The product intentionally opens a story peek after 25 seconds of
+        # inactivity. That behavior is useful in normal play but would make a
+        # long visual benchmark nondeterministic, so disable peeks in this run.
+        page.evaluate("""() => {
+            const story = window.__studio.story;
+            if (!story) throw new Error("Story controller is unavailable");
+            story.peeks = 2;
+            story.freeIdle = 0;
+        }""")
 
         # Stable reference forms: math surface, fractal, organic coral, curve.
         scenes = [
