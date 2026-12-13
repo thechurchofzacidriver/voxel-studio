@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capture a deterministic six-scene visual baseline for Voxel Studio.
 
-Screenshots contain only the WebGL canvas (not page chrome, HUD or controls).
+Captures isolate the WebGL canvas by hiding overlapping DOM siblings before screenshotting.
 Usage: python tests/visual_benchmark.py [output_dir]
 Requires: playwright + Chromium. Uses software GL; screenshots are visual
 references, not real-GPU performance measurements.
@@ -148,7 +148,7 @@ manifest = {
     "renderer": "Chromium + SwiftShader (software GL)",
     "capture_target": "#c",
     "capture_kind": "webgl-canvas-only",
-    "note": "PNG files contain only the WebGL canvas; page chrome, HUD and controls are excluded. FPS is not a real-GPU benchmark.",
+    "note": "PNG captures isolate the WebGL canvas; overlapping DOM siblings are hidden during capture. In-canvas drawing remains. FPS is not a real-GPU benchmark.",
     "scenes": records,
     "browser_errors": errors,
 }
