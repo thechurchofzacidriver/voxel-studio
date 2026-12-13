@@ -197,6 +197,7 @@ body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-heigh
   </div>
   <button class="ibtn" id="btnPlay" title="حالت بازی">▶</button>
   <button class="ibtn" id="btnExport" title="خروجی PNG">⤓</button>
+  <button class="ibtn" id="btnGeometryExport" title="خروجی هندسهٔ مستقل JSON">◇</button>
 </header>
 <div id="app">
   <aside id="panel">
@@ -1262,6 +1263,31 @@ $('btnReplaySpiro').addEventListener('click',()=>{reveal=0;dirty=true;});
 $('btnRandSpiro').addEventListener('click',()=>{state.n=3+Math.floor(Math.random()*10);state.d=1+Math.floor(Math.random()*9);state.k=.15+Math.random()*.6;state.turns=8+Math.floor(Math.random()*20);['n','d','k','turns'].forEach(id=>{$(id).value=state[id];$(id).dispatchEvent(new Event('input'));});dirty=true;});
 function exportPNG(){const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='voxel-math-studio-'+Date.now()+'.png';a.click();}
 $('btnExport').addEventListener('click',exportPNG);$('btnExport2').addEventListener('click',exportPNG);
+async function exportStudioGeometry(){
+ const button=$('btnGeometryExport');
+ button.disabled=true;
+ try{
+  const {exportGeometryAsset}=await import('./stage-tools/geometry-package.mjs');
+  const geometryId='studio-'+tab+'-'+(tab==='surf'?state.surfType:state.spiroType);
+  const edges=[];
+  for(let i=0;i<geo.idx.length;i+=2)edges.push([geo.idx[i],geo.idx[i+1]]);
+  const asset=exportGeometryAsset({
+   geometryId,
+   positions:geo.home,
+   parameters:geo.t,
+   sizes:geo.size,
+   edges,
+   metadata:{sourceProduct:'voxel-studio',sourcePipeline:'buildGeometry',sourceTab:tab,parameters:{...state},exportedAt:new Date().toISOString()}
+  });
+  const blob=new Blob([JSON.stringify(asset,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=geometryId+'.geometry.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  say('فایل هندسهٔ مستقل ساخته شد');
+ }catch(error){console.error('Geometry export failed',error);say('خطا در خروجی هندسه: '+error.message);}
+ finally{button.disabled=false;}
+}
+$('btnGeometryExport').addEventListener('click',exportStudioGeometry);
 canvas.addEventListener('pointerdown',e=>{dragging=true;canvas.classList.add('grabbing');lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;yawT-=(e.clientX-lastX)*.005;pitchT=clamp(pitchT+(e.clientY-lastY)*.005,-1.2,1.4);lastX=e.clientX;lastY=e.clientY;});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>{dragging=false;canvas.classList.remove('grabbing');}));
