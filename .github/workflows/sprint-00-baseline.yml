@@ -38,7 +38,7 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright pillow
           python -m playwright install --with-deps chromium webkit
 
       - name: Simulation invariants
@@ -64,6 +64,9 @@ jobs:
 
       - name: Build and validate visual quality report
         run: python tests/visual_report.py artifacts/visual
+
+      - name: Visual A/B comparator contract test
+        run: python tests/visual_ab_selftest.py
 
       - name: Upload baseline screenshots
         if: always()
