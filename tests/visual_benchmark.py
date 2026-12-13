@@ -31,9 +31,16 @@ url = f"http://127.0.0.1:{server.server_port}/index.html#s=0&m=0"
 records = []
 errors = []
 
-def capture(page, slug, label, scene):
+def capture(page, slug, label, scene, expected_shape, expected_state):
+    # Wait for the exact requested scene, not merely any settled simulation.
+    page.wait_for_function("""([shape, state]) =>
+      window.__studio.game.shape === shape &&
+      window.__studio.sim.state === state &&
+      window.__studio.sim.settled === window.__studio.sim.n &&
+      !document.body.classList.contains('play') &&
+      getComputedStyle(document.querySelector('#playbar')).display !== 'none'
+    """, [expected_shape, expected_state], timeout=90000)
     page.wait_for_timeout(1200)
-    page.screenshot(path=os.path.join(OUT, f"{slug}.png"), animations="disabled")
     data = page.evaluate("""() => ({
       shape: window.__studio.game.shape,
       shapeName: window.__studio.shapes[window.__studio.game.shape][0],
@@ -44,8 +51,14 @@ def capture(page, slug, label, scene):
       webglError: document.querySelector('#c').getContext('webgl2').getError(),
       viewport: [innerWidth, innerHeight],
       dpr: devicePixelRatio,
-      mood: location.hash
+      mood: location.hash,
+      playMode: document.body.classList.contains('play'),
+      playbarVisible: getComputedStyle(document.querySelector('#playbar')).display !== 'none'
     })""")
+    if data["shape"] != expected_shape or data["simulationState"] != expected_state:
+        raise RuntimeError(f"Unexpected capture state for {slug}: {data}")
+    if data["settled"] != data["particleCount"] or data["playMode"] or not data["playbarVisible"]:
+        raise RuntimeError(f"Capture is not a stable studio frame for {slug}: {data}")
     data.update({"scene": scene, "file": f"{slug}.png", "label": label})
     records.append(data)
     print("CAPTURED", scene, data, flush=True)
@@ -86,14 +99,14 @@ try:
                 "window.__studio.sim.state === 0",
                 timeout=90000,
             )
-            capture(page, slug, label, "formed")
+            capture(page, slug, label, "formed", index, 0)
 
         # Capture a deliberately selected burst, then its return to the same home.
         page.evaluate("(index) => window.__studio.morph(index)", 2)
         page.wait_for_function("window.__studio.sim.state === 0", timeout=90000)
         page.evaluate("window.__studio.explode()")
         page.wait_for_timeout(1800)
-        capture(page, "burst-menger", "Menger burst", "exploded")
+        capture(page, "burst-menger", "Menger burst", "exploded", 2, 3)
 
         # In play mode the studio control panel is intentionally hidden by CSS.
         # Invoke its real click handler directly so the benchmark can reform
@@ -103,7 +116,7 @@ try:
             "window.__studio.sim.state === 0",
             timeout=90000,
         )
-        capture(page, "reform-menger", "Menger reformation", "reformed")
+        capture(page, "reform-menger", "Menger reformation", "reformed", 2, 0)
 
         if errors:
             raise RuntimeError("Browser page errors: " + " | ".join(errors[:8]))
