@@ -2158,8 +2158,6 @@ function restoreSnap(s){
  Object.assign(cur,S.p);
  setPaletteUniforms();
  scheduleLorenz();
- caps=growCoral(S.seed,S.p);
- uploadScene();
  resetAccum();
  setMode(S.mode,{keepCam:true,silent:true});
  syncUI();persistSoon();
@@ -2222,8 +2220,6 @@ function resetAll(){
  S.cam.yawT=0.65;S.cam.pitchT=0.32;
  setPaletteUniforms();
  buildLorenz();
- caps=growCoral(S.seed,S.p);
- uploadScene();
  setMode(0,{keepCam:true,silent:true});
  S.cam.distT=MODE_DIST[0];
  resetAccum();
@@ -2511,10 +2507,7 @@ try{initGL();}catch(err){
  var m=(err&&/webgl/i.test(err.message))?'WebGL2 واقعاً در دسترس نیست. شتاب‌دهندهٔ سخت‌افزاری را روشن کنید یا مرورگر را به‌روز کنید.':'خطای برنامه: '+err.message;
  showFallback(m);
 }
-caps=growCoral(S.seed,S.p);
-if(gl)uploadScene();
-$id('seedVal').textContent=String(S.seed);
-$id('hudInfo').textContent=caps.length+' capsules';
+$id('hudInfo').textContent='۴ هندسهٔ فرکتالی';
 syncUI();
 bindEvents();
 if(gl){
