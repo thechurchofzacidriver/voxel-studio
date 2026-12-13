@@ -95,7 +95,10 @@ try:
         page.wait_for_timeout(1800)
         capture(page, "burst-menger", "Menger burst", "exploded")
 
-        page.locator("#btnReform").click()
+        # In play mode the studio control panel is intentionally hidden by CSS.
+        # Invoke its real click handler directly so the benchmark can reform
+        # without changing modes or altering the captured scene.
+        page.locator("#btnReform").evaluate("(button) => button.click()")
         page.wait_for_function(
             "window.__studio.sim.state === 0",
             timeout=90000,
