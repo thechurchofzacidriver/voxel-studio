@@ -358,10 +358,6 @@ body::before{background:radial-gradient(700px 480px at 85% 0%,rgba(194,100,255,.
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 12.5C8.5 5.5 3 7.5 5 12c1.8 4 6 3.5 7 .5 1 3 5.2 3.5 7-.5 2-4.5-3.5-6.5-7 .5Z"/><path d="M12 12.5c-.5 3-2 5-4 6M12 12.5c.5 3 2 5 4 6" opacity=".55"/></svg>
             <b>جاذب لورنز</b><small>آشوبِ پروانه‌ای</small><i class="dot"></i>
           </button>
-          <button class="mode-card wide" data-mode="4">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21V11M12 11C12 7.5 9 7 7.5 4M12 11c0-3.5 3-4 4.5-7M12 15c-2.2-.8-4.4 0-6-2.2M12 13.6c2.2-.8 3.8.8 6-1.4"/><circle cx="7.5" cy="4" r="1.7" fill="currentColor" stroke="none"/><circle cx="16.5" cy="4" r="1.7" fill="currentColor" stroke="none"/><circle cx="6" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12.2" r="1.4" fill="currentColor" stroke="none"/><path d="M5 21h14" opacity=".6"/></svg>
-            <span class="mc-txt"><b>شاخهٔ مرجانیِ زنده</b><small>رشدِ زیستی + Path Tracing تجمعی · SSS · لنز ماکرو</small></span><i class="dot"></i>
-          </button>
         </div>
       </section>
 
@@ -377,7 +373,7 @@ body::before{background:radial-gradient(700px 480px at 85% 0%,rgba(194,100,255,.
         <div id="g-params"></div>
       </section>
 
-      <section class="grp hide" id="grpMat">
+      <section class="grp hide" id="grpMat" aria-hidden="true">
         <h3>بافت و مادهٔ مرجان <small>Worley + FBM + SSS</small></h3>
         <div id="g-mat"></div>
         <div id="g-colors"></div>
@@ -388,7 +384,7 @@ body::before{background:radial-gradient(700px 480px at 85% 0%,rgba(194,100,255,.
         <div id="g-camera"></div>
       </section>
 
-      <section class="grp hide" id="grpLens">
+      <section class="grp hide" id="grpLens" aria-hidden="true">
         <h3>لنزِ ماکرو <small>DoF + ACES</small></h3>
         <div class="btn-row"><button class="btn ghost" id="btnFocus" style="flex:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>فوکوس خودکار</button></div>
         <div id="g-lens"></div>
@@ -438,12 +434,11 @@ body::before{background:radial-gradient(700px 480px at 85% 0%,rgba(194,100,255,.
           </div>
         </div>
         <div id="presets">
-          <button class="preset" data-p="0">مرجانِ زنده (مرجع)</button>
-          <button class="preset" data-p="1">شکوفهٔ کلاسیک</button>
-          <button class="preset" data-p="2">تاجِ پنج‌پر</button>
-          <button class="preset" data-p="3">شهرِ بی‌نهایت</button>
-          <button class="preset" data-p="4">اسفنجِ عمیق</button>
-          <button class="preset" data-p="5">پروانهٔ آشوب</button>
+          <button class="preset" data-p="0">شکوفهٔ کلاسیک</button>
+          <button class="preset" data-p="1">تاجِ پنج‌پر</button>
+          <button class="preset" data-p="2">شهرِ بی‌نهایت</button>
+          <button class="preset" data-p="3">اسفنجِ منگر</button>
+          <button class="preset" data-p="4">پروانهٔ آشوب</button>
         </div>
         <div class="note"><i></i>تنظیمات خودکار ذخیره می‌شود · برای حداکثر کیفیت «فوق‌العاده» + ۵۱۲/۱۰۲۴ نمونه را امتحان کنید</div>
       </section>
@@ -534,17 +529,16 @@ var PALETTES=[
 var TEAL='#2AA79B';
 
 /* ================= state ================= */
-var MODE_NAMES=['مندل‌بال','اسفنج منگر','مندل‌باکس','جاذب لورنز','مرجانِ زنده'];
+var MODE_NAMES=['مندل‌بال','اسفنج منگر','مندل‌باکس','جاذب لورنز'];
 var MODE_DESC=[
  'تعمیم سه‌بعدی مجموعهٔ مندلبرو در مختصات کروی: نگاشت z→zᵖ+c را با تخمینِ فاصله در GLSL می‌کاوییم و سطحِ واقعیِ فرکتال را هر فریم Raymarching می‌کنیم. توانِ p شکلِ شکوفه را تعیین می‌کند و تکرارها عمقِ جزئیات را.',
  'در هر سطح از تقسیم ۲۷گانه، ۷ زیرمکعب (مرکزِ هر وجه + مرکزِ کل) حذف می‌شود و ۲۰ باقی می‌ماند. تکرارِ این حفاری بُعدی هاسدورف نزدیک ۲٫۷۲۷ می‌سازد — جامد، اما بی‌نهایت سوراخ.',
  'با تاشدنِ پیاپیِ جعبه و کره و یک مقیاس‌گذاری، فضایی شهرمانند و تودرتو زاده می‌شود. مقیاسِ s روحِ این فرکتال است: کمی جابه‌جایش کنید تا از ویرانه‌ها به کهکشان برسید.',
- 'دستگاهِ آشوبناکِ لورنز با سه پارامتر σ، ρ، β؛ تا صد و پنجاه هزار گامِ انتگرال‌گیری، رنگ‌شده با سرعتِ لحظه‌ای روی پالت مرجانی. دنبالهٔ نورانی هرگز مسیرِ خود را دقیق تکرار نمی‌کند — همان اثر پروانه‌ای.',
- 'مرجان با کلنی‌سازیِ فضا روی CPU می‌روید — هر شاخه ضخامت و خمیدگیِ مستقل دارد. کپسول‌ها در BVH می‌نشینند؛ هنگامِ سکونِ دوربین، Path Tracing با SSS گام‌تصادفی و GGX دولایه نمونه جمع می‌کند، لنزِ نازک بوکهٔ ماکرو می‌سازد و ACES هایلایت‌ها را نرم نگه می‌دارد. کلیک روی تصویر = فوکوس.'
+ 'دستگاهِ آشوبناکِ لورنز با سه پارامتر σ، ρ، β؛ تا صد و پنجاه هزار گامِ انتگرال‌گیری، رنگ‌شده با سرعتِ لحظه‌ای روی پالتِ رنگی. دنبالهٔ نورانی هرگز مسیرِ خود را دقیق تکرار نمی‌کند — همان اثر پروانه‌ای.'
 ];
-var MODE_DIST=[3.0,3.6,7.0,3.4,3.3];
-var MODE_MIN=[1.25,1.5,2.0,1.5,1.6];
-var MODE_MAX=[12,12,12,12,9];
+var MODE_DIST=[3.0,3.6,7.0,3.4];
+var MODE_MIN=[1.25,1.5,2.0,1.5];
+var MODE_MAX=[12,12,12,12];
 var PULSE_DESC=['توان p را آرام نوسان می‌دهد','مقیاسِ حفره‌ها را نفس می‌دهد','مقیاسِ تاشدن را نوسان می‌دهد','طولِ دنباله را نفس می‌دهد'];
 var DEFAULTS={
  power:8,iter:13,bailout:2,
@@ -2138,7 +2132,7 @@ function syncUI(){
 function setMode(m,opts){
  opts=opts||{};
  var prev=S.mode;
- S.mode=clamp(m,0,4);
+ S.mode=clamp(Math.round(m)||0,0,3);
  if(!opts.keepCam){S.cam.distT=MODE_DIST[S.mode];S.cam.yawT+=0.35;}
  if(prev!==4&&S.mode===4&&gl&&!glLost){resize();if(!previewOnly&&!accA)allocTargets();resetAccum();}
  if(prev===4&&S.mode!==4&&gl&&!glLost)resize();
@@ -2149,14 +2143,13 @@ function setMode(m,opts){
 
 /* ================= presets / random / reset ================= */
 var PRESETS=[
- {name:'مرجانِ زنده (مرجع)',mode:4,dist:3.3,pal:3,p:{density:2600,curl:0.30,tropism:0.32,polypScale:24,bump:0.62,pores:0.65,sss:0.78,sssDepth:0.10,sunInt:3.8,waterFog:0.13,motes:0.65,bloom:0.58,focus:3.2,fstop:2.6,exposure:1.18,fov:35,pink:'#FF7A6E',mint:'#5FC9B0',ivory:'#E8DCC8',water:'#0E3A4A',autoRot:0,maxSamples:512}},
  {name:'شکوفهٔ کلاسیک',mode:0,dist:3.0,pal:0,p:{power:8,iter:13,bailout:2,glow:1.05,teal:0.09,detail:1.35,fov:62}},
  {name:'تاجِ پنج‌پر',mode:0,dist:3.1,pal:1,p:{power:5,iter:14,bailout:2.4,glow:1.35,teal:0.15,detail:1.5,fov:62}},
  {name:'شهرِ بی‌نهایت',mode:2,dist:7.0,pal:0,p:{bScale:2.6,bIter:14,bMinR:0.5,glow:0.85,teal:0.11,detail:1.4,fov:62}},
- {name:'اسفنجِ عمیق',mode:1,dist:3.6,pal:2,p:{mDepth:5,mRound:0.012,mHole:1,glow:0.95,teal:0.09,detail:1.45,fov:62}},
+ {name:'اسفنجِ منگر',mode:1,dist:3.6,pal:2,p:{mDepth:5,mRound:0.012,mHole:1,glow:0.95,teal:0.09,detail:1.45,fov:62}},
  {name:'پروانهٔ آشوب',mode:3,dist:3.4,pal:0,p:{sigma:10,rho:28,beta:2.67,lSpeed:1.1,lTrail:0.18,lCount:130000,fov:62}}
-];
-function snap(){return JSON.parse(JSON.stringify({mode:S.mode,seed:S.seed,p:S.p,palette:S.palette,dist:S.cam.distT}));}
+ ];
+ function snap(){return JSON.parse(JSON.stringify({mode:S.mode,seed:S.seed,p:S.p,palette:S.palette,dist:S.cam.distT}));}
 function restoreSnap(s){
  S.mode=s.mode;S.seed=s.seed;
  Object.assign(S.p,s.p);
@@ -2253,7 +2246,7 @@ function exportPNG(){
  if(!url){toast('خروجی تصویر ممکن نشد','danger');return;}
  var a=document.createElement('a');
  a.href=url;
- a.download='coral-studio-'+['mandelbulb','menger','mandelbox','lorenz','coral'][S.mode]+'-'+Date.now()+'.png';
+ a.download='voxel-fractal-'+['mandelbulb','menger','mandelbox','lorenz'][S.mode]+'-'+Date.now()+'.png';
  document.body.appendChild(a);a.click();a.remove();
  toast('تصویر PNG ذخیره شد ('+ew+'×'+eh+')','ok');
  sound.chord(660);
@@ -2288,7 +2281,7 @@ function restoreSaved(){
   if(!raw)return false;
   var d=JSON.parse(raw);
   if(!d||d.v!==1)return false;
-  if(typeof d.mode==='number')S.mode=clamp(Math.round(d.mode),0,4);
+  if(typeof d.mode==='number')S.mode=clamp(Math.round(d.mode),0,3);
   if(typeof d.seed==='number')S.seed=Math.round(d.seed);
   if(d.p)Object.keys(DEFAULTS).forEach(function(k){
    if(typeof DEFAULTS[k]==='number'&&typeof d.p[k]==='number'&&isFinite(d.p[k]))S.p[k]=d.p[k];
@@ -2480,7 +2473,6 @@ function bindEvents(){
   else if(e.code==='Digit2')setMode(1);
   else if(e.code==='Digit3')setMode(2);
   else if(e.code==='Digit4')setMode(3);
-  else if(e.code==='Digit5')setMode(4);
  });
  document.addEventListener('pointerdown',function(){sound.ensure();},{once:true});
  canvas.addEventListener('webglcontextlost',function(e){
