@@ -41,6 +41,9 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium webkit
 
+      - name: Game/studio merge contract
+        run: python tests/merge.py index.html coral-studio.html sw.js
+
       - name: Simulation invariants
         run: python tests/check.py index.html
 
