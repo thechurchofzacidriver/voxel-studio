@@ -78,7 +78,7 @@ try:
             (0, "math-surface", "Math surface"),
             (2, "fractal-menger", "Menger fractal"),
             (1, "living-coral", "Living coral"),
-            (35, "curve-trefoil", "Trefoil curve"),
+            (36, "curve-trefoil", "Trefoil curve"),
         ]
         for index, slug, label in scenes:
             page.evaluate("(index) => window.__studio.morph(index)", index)
