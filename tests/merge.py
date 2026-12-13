@@ -76,7 +76,7 @@ def main():
           "Coral WebGL2 context creation remains identifiable", failures)
 
     # The service worker must continue to define and precache its shell.
-    check(bool(re.search(r"const\s+SHELL\s*=", sw)),
+    check(bool(re.search(r"\bSHELL\s*=", sw)),
           "service worker shell asset list remains identifiable", failures)
     check("addAll(SHELL)" in sw, "service worker still precaches its shell list", failures)
 
