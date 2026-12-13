@@ -79,6 +79,18 @@ def build_report(before_dir, after_dir, out_dir, threshold):
         pa, pb = before_dir / filename, after_dir / filename
         if not pa.is_file() or not pb.is_file():
             raise ValueError(f"Missing image pair: {filename}")
+        expected_size = a.get("viewport")
+        if not isinstance(expected_size, list) or len(expected_size) != 2 or not all(isinstance(v, int) and v > 0 for v in expected_size):
+            raise ValueError(f"Invalid viewport metadata for {filename}")
+        for image_path in (pa, pb):
+            try:
+                with Image.open(image_path) as image:
+                    image.verify()
+                with Image.open(image_path) as image:
+                    if list(image.size) != expected_size:
+                        raise ValueError(f"Image dimensions do not match manifest viewport for {filename}: {image.size} vs {expected_size}")
+            except OSError as exc:
+                raise ValueError(f"Invalid PNG for {filename}: {exc}") from exc
         results.append(compare_images(pa, pb, out_dir, threshold))
 
     payload = {
