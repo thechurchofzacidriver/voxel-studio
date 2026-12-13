@@ -39,7 +39,7 @@ def capture(page, slug, label, scene, expected_shape, expected_state):
       window.__studio.sim.settled === window.__studio.sim.n &&
       !document.body.classList.contains('play') &&
       getComputedStyle(document.querySelector('#playbar')).display !== 'none'
-    """, [expected_shape, expected_state], timeout=90000)
+    """, arg=[expected_shape, expected_state], timeout=90000)
     page.wait_for_timeout(1200)
     data = page.evaluate("""() => ({
       shape: window.__studio.game.shape,
