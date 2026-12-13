@@ -47,6 +47,9 @@ jobs:
       - name: Mode manager lifecycle tests
         run: node --test tests/mode-manager.test.js
 
+      - name: Game pause preservation tests
+        run: node --test tests/game-mode-adapter.test.js
+
       - name: Simulation invariants
         run: python tests/check.py index.html
 
