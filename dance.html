@@ -326,17 +326,19 @@ void main(){
   float h=.3+.7*abs(sin(uBeat*3.14159*(1.0+mod(flag,3.0)*.5)+flag*1.7));float lvl=p.y;size*=step(lvl,h*3.6);c=hue(fract(.72+lvl*.07));glow=step(h*3.6-.3,lvl)*.9+.12;}
  if(k>=4&&k<=6){float cy=cos(uYaw),sy=sin(uYaw);p.xz=vec2(cy*p.x+sy*p.z,-sy*p.x+cy*p.z);M=uB[11];} /* backdrops stay behind the dancer */
  if(k==2||k==3||k==7)size*=1.0-smoothstep(.3,1.6,dot(p.xz,uEye));
- vec3 wp=(M*vec4(p+q*size,1.0)).xyz;
+ if(k<2){float w=sin(uT*5.0+seed*40.0)*.06*(1.0-uCalm);q*=vec3(1.0+w,1.0-w,1.0+w);}
+ vec3 wp=(M*vec4(p+q*size*1.06,1.0)).xyz;
  if(k==3&&dot(wp.xz,uEye)>.8)wp=vec3(0,-50,0);
  if(k==0&&uBoom>0.0){vec3 d=normalize(vec3(sin(seed*91.0),cos(seed*57.0)*.6+.2,sin(seed*33.0+1.0)));float a=uBoom*(.5+2.2*fract(seed*13.0));
   wp+=d*a+vec3(-d.z,0,d.x)*a*.8;wp.y=max(wp.y,.03);c=mix(c,hue(fract(seed+uT*.3)),uBoom*.6);glow+=uBoom*.3;}
  gl_Position=uVP*vec4(wp,1.0);vC=c;vN=mat3(M)*aN;vW=mat3(M)*q;vL=q;vGlow=glow;vSeed=seed;vAO=ao;vD=gl_Position.w;
 }`,`precision mediump float;in vec3 vC;in vec3 vN;in vec3 vL;in vec3 vW;in float vGlow;in float vSeed;in float vAO;in float vD;uniform vec3 uRim,uFog;uniform highp float uKind;out vec4 o;
 void main(){vec3 e=abs(vL);float m=e.x+e.y+e.z-max(e.x,max(e.y,e.z))-min(e.x,min(e.y,e.z));float edge=smoothstep(.55,1.0,m);
- vec3 n=normalize(vN+(vW-vN*dot(vW,vN))*edge*.55); /* soft, rounded felt cube */
+ vec3 n=normalize(vN); /* rounded sweet */
  float felt=fract(sin(dot(floor(vL*4.0)+vSeed*17.0,vec3(12.9898,78.233,37.719)))*43758.5453)-.5;
  float d=max(dot(n,normalize(vec3(-.45,.75,.6))),0.0),k=max(dot(n,normalize(vec3(.35,.5,-.8))),0.0),rim=pow(max(dot(n,normalize(vec3(.85,.15,-.35))),0.0),2.0);
  vec3 c=vC*(vec3(.40,.38,.46)+vec3(.72,.66,.58)*d+.4*k)*(1.0+felt*.13)*(1.0-.2*edge)*vAO+uRim*rim*.45;
+ c+=vec3(1.0,.94,.96)*(pow(max(dot(n,normalize(vec3(-.4,.65,.65))),0.0),30.0)*.32);
  c+=vC*vGlow*.8;float fog=smoothstep(10.0,22.0,vD)*(uKind>.5?1.0:0.0);c=mix(c,uFog,fog*.75);
  o=vec4(c,clamp(vGlow,0.0,1.0));}`);
 const QUAD='void main(){gl_Position=vec4(float((gl_VertexID<<1)&2)*2.0-1.0,float(gl_VertexID&2)*2.0-1.0,0.999,1.0);}';
@@ -389,8 +391,17 @@ function post(amt,fringe,t){
  gl.disable(gl.BLEND);pass(COMP,FB.scene,null,canvas.width,canvas.height);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(COMP.u.uBloom,1);
  gl.uniform1f(COMP.u.uAmt,amt);gl.uniform1f(COMP.u.uFringe,fringe);gl.uniform1f(COMP.u.uT,t%97);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);
 }
-const cube=(()=>{const o=[];for(let ax=0;ax<3;ax++)for(const s of [-1,1]){const n=[0,0,0],u=[0,0,0],v=[0,0,0];n[ax]=s;u[(ax+1)%3]=1;v[(ax+2)%3]=s;
- for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])o.push(n[0]+a*u[0]+b*v[0],n[1]+a*u[1]+b*v[1],n[2]+a*u[2]+b*v[2],...n);}return new Float32Array(o);})();
+/* chamfered cube with smooth normals: looks rounded at only 44 triangles */
+const cube=(()=>{const o=[],k=.62,unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
+ const P=(s,ax)=>[0,1,2].map(i=>s[i]*(i===ax?1:k)),V=(s,ax)=>[...P(s,ax),...unit([0,1,2].map(i=>s[i]*(i===ax?1:.25)))];
+ const tri=(a,b,c)=>{const u=[0,1,2].map(i=>b[i]-a[i]),v=[0,1,2].map(i=>c[i]-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  if(n[0]*(a[0]+b[0]+c[0])+n[1]*(a[1]+b[1]+c[1])+n[2]*(a[2]+b[2]+c[2])<0)[b,c]=[c,b];o.push(...a,...b,...c);};
+ const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d);},S=[-1,1];
+ for(let ax=0;ax<3;ax++){const u=(ax+1)%3,v=(ax+2)%3,at=(x,y,z)=>{const s=[0,0,0];s[ax]=x;s[u]=y;s[v]=z;return s;};
+  for(const x of S)quad(V(at(x,-1,-1),ax),V(at(x,1,-1),ax),V(at(x,1,1),ax),V(at(x,-1,1),ax));
+  for(const y of S)for(const z of S)quad(V(at(-1,y,z),u),V(at(1,y,z),u),V(at(1,y,z),v),V(at(-1,y,z),v));}
+ for(const x of S)for(const y of S)for(const z of S)tri(V([x,y,z],0),V([x,y,z],1),V([x,y,z],2));
+ return new Float32Array(o);})();
 const cubeBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cubeBuf);gl.bufferData(gl.ARRAY_BUFFER,cube,gl.STATIC_DRAW);
 function mesh(pos,col,info){const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  const at=(name,data,size,stride,off,div)=>{if(data){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);}else gl.bindBuffer(gl.ARRAY_BUFFER,cubeBuf);
@@ -453,7 +464,7 @@ function initAudio(){if(ac)return;const AC=window.AudioContext||window.webkitAud
  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  verb=ac.createConvolver();const ir=ac.createBuffer(2,ac.sampleRate*2.2,ac.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,3);}verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.45;verb.connect(wet);wet.connect(master);
  setInterval(()=>{if(ac.state!=='running'||fileSrc)return;const s16=60/byId[genre].bpm/4;if(nextT<ac.currentTime){step=Math.ceil((ac.currentTime-t0)/s16);nextT=t0+step*s16;}
-  while(nextT<ac.currentTime+.25){const bar=Math.floor(step/16);SONG[genre](step%16,bar,nextT,s16,bar%16===15);step++;nextT+=s16;}},60);}
+  while(nextT<ac.currentTime+.4){const bar=Math.floor(step/16);SONG[genre](step%16,bar,nextT,s16,bar%16===15);step++;nextT+=s16;}},60);}
 function restart(){t0=clock()+.08;step=0;nextT=t0;}
 /* tempo and first beat of the user's own track: autocorrelation of loudness onsets */
 function analyse(buf){const d=buf.getChannelData(0),sr=buf.sampleRate,hop=512,n=Math.min(Math.floor(d.length/hop),Math.floor(sr*60/hop)),on=new Float32Array(n);let prev=0;
@@ -536,7 +547,7 @@ function frame(){requestAnimationFrame(frame);if(document.hidden)return;
  gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniformMatrix4fv(U.uB,false,bones);gl.uniform1f(U.uT,now%600);gl.uniform1f(U.uBeat,beat);gl.uniform1f(U.uBoom,bm);gl.uniform1f(U.uText,text);gl.uniform1f(U.uCalm,calm?1:0);
  gl.uniform1f(U.uBlink,freeze?freeze.blink||0:(now%4.3<.14?1:0));gl.uniform1f(U.uMouth,freeze?0:Math.max(0,Math.sin(beat*Math.PI))*(Math.floor(beat/8)%2));
  gl.uniform1f(U.uFloorH,g.hue);gl.uniform1f(U.uSpr,g.spr);gl.uniform1f(U.uYaw,yaw);gl.uniform2f(U.uEye,sy,cy);gl.uniform2f(U.uShadow,bones[12],bones[14]);gl.uniform3fv(U.uRim,g.rim);gl.uniform3f(U.uFog,g.a[0]*.6,g.a[1]*.6,g.a[2]*.6);
- const draw=(m,kind)=>{gl.uniform1f(U.uKind,kind);gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,36,m.n);};
+ const draw=(m,kind)=>{gl.uniform1f(U.uKind,kind);gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,cube.length/6,m.n);};
  draw(body,0);draw(floorMesh,1);for(const name of g.sets)draw(...SET[name]);
  post(calm?.5:.85+.25*Math.pow(1-(beat%1),3),genre==='trippy'&&!calm?.06+.03*Math.sin(now):.012,now);
  const d=Math.floor(beat)%4;if(d!==lastBeat){lastBeat=d;[...$('beat').children].forEach((x,i)=>x.classList.toggle('on',i===d));}
