@@ -35,7 +35,7 @@ assert.equal(bundle.manifest.files.length, 2);
 const brokenBundle = structuredClone(bundle);
 brokenBundle.files["stage.json"].title.fa = "دستکاری";
 assert.throws(() => validateStageBundle(brokenBundle), /integrity check failed/);
-assert.throws(() => validateStageBundle({ ...bundle, files: { "stage.json": stage } }), /geometry asset is missing/);
+assert.throws(() => validateStageBundle({ ...bundle, files: { "stage.json": stage } }), /manifest contains a missing or duplicate file/);
 
 const loaded = loadStageGeometry(stage, asset);
 assert.deepEqual(Array.from(loaded.positions), Array.from(positions));
