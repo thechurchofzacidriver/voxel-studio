@@ -75,6 +75,15 @@ def main():
     check(bool(re.search(r"getContext\s*\(\s*['\"]webgl2['\"]", coral)),
           "Coral WebGL2 context creation remains identifiable", failures)
 
+    # Stage 1 lifecycle scaffold is loaded without replacing either engine.
+    manager_path = Path("mode-manager.js")
+    check(manager_path.is_file(), "mode manager scaffold exists", failures)
+    check('src="mode-manager.js"' in game,
+          "game entry loads the mode manager before its runtime", failures)
+    manager = manager_path.read_text(encoding="utf-8") if manager_path.is_file() else ""
+    for symbol in ("class ModeManager", "class StudioHost", "switchTo(target", "async suspend"):
+        check(symbol in manager, f"mode manager lifecycle contract exists: {symbol}", failures)
+
     # The service worker must continue to define and precache its shell.
     check(bool(re.search(r"\bSHELL\s*=", sw)),
           "service worker shell asset list remains identifiable", failures)
