@@ -44,6 +44,9 @@ jobs:
       - name: Game/studio merge contract
         run: python tests/merge.py index.html coral-studio.html sw.js
 
+      - name: Geometric-only Studio catalog
+        run: python tests/geometric_only.py coral-studio.html
+
       - name: Mode manager lifecycle tests
         run: node --test tests/mode-manager.test.js
 
