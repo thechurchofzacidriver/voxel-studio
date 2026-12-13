@@ -197,7 +197,7 @@ body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-heigh
   </div>
   <button class="ibtn" id="btnPlay" title="حالت بازی">▶</button>
   <button class="ibtn" id="btnExport" title="خروجی PNG">⤓</button>
-  <button class="ibtn" id="btnGeometryExport" title="خروجی هندسهٔ مستقل JSON">◇</button>
+  <button class="ibtn" id="btnGeometryExport" title="ساخت بستهٔ مستقل مرحله">◇</button>
 </header>
 <div id="app">
   <aside id="panel">
@@ -1267,7 +1267,7 @@ async function exportStudioGeometry(){
  const button=$('btnGeometryExport');
  button.disabled=true;
  try{
-  const {exportGeometryAsset}=await import('./stage-tools/geometry-package.mjs');
+  const {exportGeometryAsset,createStagePackage,createStageBundle}=await import('./stage-tools/geometry-package.mjs');
   const geometryId='studio-'+tab+'-'+(tab==='surf'?state.surfType:state.spiroType);
   const edges=[];
   for(let i=0;i<geo.idx.length;i+=2)edges.push([geo.idx[i],geo.idx[i+1]]);
@@ -1279,11 +1279,20 @@ async function exportStudioGeometry(){
    edges,
    metadata:{sourceProduct:'voxel-studio',sourcePipeline:'buildGeometry',sourceTab:tab,parameters:{...state},exportedAt:new Date().toISOString()}
   });
-  const blob=new Blob([JSON.stringify(asset,null,2)],{type:'application/json'});
+  const stage=createStagePackage({
+   stageId:geometryId+'-stage',
+   title:{fa:'مرحلهٔ '+(tab==='surf'?'سطح ریاضی':'منحنی پارامتری'),en:'Studio authored stage'},
+   geometryAsset:asset,
+   difficulty:'normal',
+   design:{source:'voxel-studio',tab,parameters:{...state},paletteIndex:tab==='surf'?state.surfPal:state.spiroPal},
+   progression:{events:[]},objectives:[],controlsProfile:'default-touch'
+  });
+  const bundle=createStageBundle({stage,geometryAsset:asset});
+  const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=url;link.download=geometryId+'.geometry.json';link.click();
+  link.href=url;link.download=geometryId+'.stage-package.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  say('فایل هندسهٔ مستقل ساخته شد');
+  say('بستهٔ مستقل مرحله ساخته شد');
  }catch(error){console.error('Geometry export failed',error);say('خطا در خروجی هندسه: '+error.message);}
  finally{button.disabled=false;}
 }
