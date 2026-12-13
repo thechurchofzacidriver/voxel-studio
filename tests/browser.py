@@ -49,6 +49,8 @@ with sync_playwright() as p:
                         pg.evaluate("Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})")
                         pg.tap('#btnClip')
                     check(os.path.getsize(dl.value.path())>10000,f'{eng} clip recorded ({dl.value.suggested_filename})')
+                if not pg.is_visible('#btnShare'):
+                    pg.tap('#btnList')  # clip recording closes the shape sheet
                 with pg.expect_download(timeout=30000) as dl: pg.tap('#btnShare')
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
                 pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
