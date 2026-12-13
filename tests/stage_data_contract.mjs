@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { exportGeometryAsset, validateGeometryAsset, createStagePackage, loadStageGeometry } from "../stage-tools/geometry-package.mjs";
+import { exportGeometryAsset, validateGeometryAsset, createStagePackage, createStageBundle, validateStageBundle, loadStageGeometry } from "../stage-tools/geometry-package.mjs";
 
 // A deterministic sphere-like point sample, matching the renderer-neutral data
 // shape produced by Studio's current geometry pipeline (xyz + t + size + edges).
@@ -27,6 +27,16 @@ const stage = createStagePackage({
   design: { palette: "aurora", motion: { tempo: 1 } },
   progression: { events: [{ eventId: "reveal-form", trigger: { type: "stage-start" }, reveal: ["geometry"] }] }
 });
+
+const bundle = createStageBundle({ stage, geometryAsset: asset });
+const independent = validateStageBundle(JSON.parse(JSON.stringify(bundle)));
+assert.deepEqual(Array.from(independent.geometry.positions), Array.from(positions));
+assert.equal(bundle.manifest.files.length, 2);
+const brokenBundle = structuredClone(bundle);
+brokenBundle.files["stage.json"].title.fa = "دستکاری";
+assert.throws(() => validateStageBundle(brokenBundle), /integrity check failed/);
+assert.throws(() => validateStageBundle({ ...bundle, files: { "stage.json": stage } }), /geometry asset is missing/);
+
 const loaded = loadStageGeometry(stage, asset);
 assert.deepEqual(Array.from(loaded.positions), Array.from(positions));
 assert.equal(loaded.parameters.length, 6);
