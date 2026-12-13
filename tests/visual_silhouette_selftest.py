@@ -1,54 +1,38 @@
 #!/usr/bin/env python3
-"""Synthetic contract tests for canvas-only silhouette diagnostics."""
-import json
-import subprocess
-import sys
-import tempfile
+"""Synthetic contract tests for spatial-background silhouette diagnostics."""
+import json, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw
 from visual_silhouette import analyze
-
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tests" / "visual_silhouette.py"
-SCENES = [
-    "math-surface.png", "fractal-menger.png", "living-coral.png",
-    "curve-trefoil.png", "burst-menger.png", "reform-menger.png",
-]
-
+SCENES=["math-surface.png","fractal-menger.png","living-coral.png","curve-trefoil.png","burst-menger.png","reform-menger.png"]
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        path = root / "synthetic.png"
-        image = Image.new("RGB", (100, 80), (8, 10, 20))
-        draw = ImageDraw.Draw(image)
-        draw.rectangle((30, 20, 69, 59), fill=(240, 230, 220))
-        image.save(path)
-        result = analyze(path)
-        assert result["width"] == 100 and result["height"] == 80
-        low, medium, high = result["threshold_sweep"]
-        assert low["foreground_pixels"] >= medium["foreground_pixels"] >= high["foreground_pixels"]
-        assert medium["bbox_xyxy"] == [30, 20, 70, 60]
-        assert 0 < medium["foreground_ratio"] < 1
-        assert medium["bbox_width_ratio"] == 0.4
-        assert medium["bbox_height_ratio"] == 0.5
-
-        # Reject legacy full-page screenshots even when all six files exist.
-        legacy = root / "legacy"
-        legacy.mkdir()
-        records = []
-        for filename in SCENES:
-            Image.new("RGB", (100, 80), (8, 10, 20)).save(legacy / filename)
-            records.append({"file": filename, "viewport": [100, 80]})
-        (legacy / "manifest.json").write_text(json.dumps({"scenes": records}), encoding="utf-8")
-        rejected = subprocess.run(
-            [sys.executable, str(SCRIPT), str(legacy)],
-            capture_output=True, text=True,
-        )
-        assert rejected.returncode != 0
-        assert "WebGL-canvas-only" in rejected.stderr
-    print("PASSED: canvas-only silhouette synthetic contract")
-
-
-if __name__ == "__main__":
-    main()
+        root=Path(tmp); path=root/"gradient.png"
+        w,h=160,120
+        im=Image.new("RGB",(w,h)); p=im.load()
+        for y in range(h):
+            for x in range(w):
+                p[x,y]=(18+x//8, 12+y//10, 30+x//16+y//20)
+        d=ImageDraw.Draw(im)
+        d.ellipse((52,28,108,88),fill=(235,220,190))
+        d.rectangle((12,101,148,114),fill=(210,80,140))
+        im.save(path)
+        result=analyze(path)
+        low,mid,high=result["threshold_sweep"]
+        assert low["foreground_pixels"] >= mid["foreground_pixels"] >= high["foreground_pixels"]
+        assert mid["bbox_xyxy"] is not None and mid["bbox_xyxy"][0] <= 52 and mid["bbox_xyxy"][2] >= 108
+        assert mid["bbox_xyxy"][3] == 115
+        assert mid["background_model"].startswith("bilinear")
+        edge=root/"edge.png"; edge_im=Image.new("RGB",(100,80),(20,20,30))
+        ImageDraw.Draw(edge_im).rectangle((2,18,25,55),fill=(230,220,210)); edge_im.save(edge)
+        edge_result=analyze(edge)["threshold_sweep"][1]
+        assert edge_result["bbox_xyxy"][0] <= 2
+        legacy=root/"legacy"; legacy.mkdir(); records=[]
+        for name in SCENES:
+            Image.new("RGB",(20,20),(0,0,0)).save(legacy/name); records.append({"file":name,"viewport":[20,20]})
+        (legacy/"manifest.json").write_text(json.dumps({"scenes":records}),encoding="utf-8")
+        proc=subprocess.run([sys.executable,str(Path(__file__).with_name("visual_silhouette.py")),str(legacy)],capture_output=True,text=True)
+        assert proc.returncode != 0
+    print("PASSED: spatial-background silhouette synthetic contract")
+if __name__=="__main__": main()
