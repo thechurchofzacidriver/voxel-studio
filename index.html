@@ -361,7 +361,7 @@ body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-heigh
   </section>
 </div>
     <div id="sheet" role="dialog" aria-label="شکل‌ها"><div class="grab"></div><div class="sgroup">شکل انفجار</div><div id="bursts"></div><div id="found"></div><div id="sgrid"></div>
-      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnTale">داستان ✦</button><button id="btnDance">رقص ♫</button><button id="btnStudio">استودیو</button></div></div>
+      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnTale">داستان ✦</button><button id="btnDance">رقص ♫</button><button id="btnStage">باز کردن مرحله</button><button id="btnStudio">استودیو</button></div><input id="stageFile" type="file" accept=".json,application/json" hidden></div>
 <button id="panelToggle">کنترل‌ها</button>
 
 <script id="story">
@@ -1238,7 +1238,7 @@ function frame(now){
  if(real>0)fps+=(1/real-fps)*.05;
  const ease=1-Math.exp(-dt*8);yaw+=(yawT-yaw)*ease;pitch+=(pitchT-pitch)*ease;dist+=(distT-dist)*ease;
  if(TL.on){storyStep(dt);if(!TL.on)return;atmosphere(dt);resize();storyDraw();storyFx();if(REC.on)compose();if(now-hudAt>200){hudAt=now;adapt();}return;}
- if(G.on&&!G.pts.size&&!$('sheet').classList.contains('open')){TL.freeIdle+=real<1?real:0;if(TL.freeIdle>25&&TL.peeks<2&&sim.state===Sim.ST.FORMED){TL.freeIdle=0;peekStory();return;}}else TL.freeIdle=0;
+ if(G.on&&!G.stage&&!G.pts.size&&!$('sheet').classList.contains('open')){TL.freeIdle+=real<1?real:0;if(TL.freeIdle>25&&TL.peeks<2&&sim.state===Sim.ST.FORMED){TL.freeIdle=0;peekStory();return;}}else TL.freeIdle=0;
  if(dirty)rebuild();else if(recolor)uploadStatic();
  if(!paused){
   if(tab==='spiro'&&reveal<1)reveal=Math.min(1,reveal+dt*state.spd*.4);
@@ -1431,21 +1431,54 @@ function shapeGeometry(k){
  return {home,t,size,idx:new Uint32Array(idx)};
 }
 /* same cubes, new destinations: they fly from one shape into the next */
+/* Sim.morph needs equal cube counts, so resize the flying cubes before changing to a set of another size */
+function resizeSim(n){
+ if(sim.n===n)return;
+ const old=sim,take=(a,w)=>a&&Float32Array.from({length:n*w},(_,i)=>a[(((i/w|0)%old.n)*w)+i%w]);
+ const next=Sim.create(new Float32Array(3*n));
+ next.pos=take(old.pos,3);next.vel=take(old.vel,3);next.ang=take(old.ang,1);next.off=take(old.off,3);next.offVel=take(old.offVel,3);
+ sim=next;instances=n;posData=new Float32Array(n*5);grow=new Float32Array(n).fill(fine);
+ gl.bindBuffer(gl.ARRAY_BUFFER,GL.dyn);gl.bufferData(gl.ARRAY_BUFFER,posData.byteLength,gl.DYNAMIC_DRAW);
+}
+/* flies the current cubes into new geometry */
+function show(next){
+ resizeSim(next.home.length/3);geo=next;sim=Sim.morph(sim,geo.home);lines=geo.idx.length;
+ gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);
+ uploadStatic();fit();G.idle=0;
+}
+/* a stage package is independent data: it replaces the catalogue shape until another shape is chosen */
+function playStage(loaded){
+ if(!G.on)enter();if(TL.on)endStory();openSheet(false);
+ if(!G.stage)G.baseCount=sim.n;
+ const t=loaded.stage.title,name=t&&(t.fa||t.en);
+ G.stage={id:loaded.stage.stageId,title:String(name||loaded.stage.stageId).slice(0,80)};
+ show(loaded.rendererGeometry);say(G.stage.title);markShape();
+}
+function leaveStage(){if(!G.stage)return false;G.stage=null;resizeSim(G.baseCount);return true;}
+async function openStageFile(file){
+ try{
+  const {loadGameStageBundle,GAME_LIMITS}=await import('./game/stage-loader.mjs');
+  if(file.size>GAME_LIMITS.maxBytes)throw new TypeError('stage package is too large');
+  playStage(loadGameStageBundle(await file.text()));
+ }catch(error){console.warn('Stage rejected:',error.message);openSheet(false);say('این بستهٔ مرحله باز نشد');}
+}
+$('btnStage').addEventListener('click',()=>$('stageFile').click());
+$('stageFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openStageFile(f);});
 function morph(to){
- G.shape=typeof to==='number'?to:(G.shape+1)%SHAPES.length;if(SHAPES[G.shape][1]==='super')superSeed=superSeed%9999+1;discover(G.shape);G.idle=0;geo=shapeGeometry(G.shape);
+ leaveStage();G.shape=typeof to==='number'?to:(G.shape+1)%SHAPES.length;if(SHAPES[G.shape][1]==='super')superSeed=superSeed%9999+1;discover(G.shape);G.idle=0;geo=shapeGeometry(G.shape);
  sim=Sim.morph(sim,geo.home);lines=geo.idx.length;
  gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);
  uploadStatic();fit();if(SHAPES[G.shape][1]==='coral')pitchT=.15;say(SHAPES[G.shape][0]);markShape();
 }
 function say(text){const h=$('hint');h.textContent=text;h.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>h.classList.remove('show'),3200);}
 function enter(){
- G.on=true;document.body.classList.add('play');G.studioAuto=motion.auto;motion.auto=false;
+ G.stage=null;G.on=true;document.body.classList.add('play');G.studioAuto=motion.auto;motion.auto=false;
  if(tab!=='surf')document.querySelector('[data-tab=surf]').click();
  state.grid=Q.grid;rebuild();G.shape=0;const want=fromHash();if(want.s){G.shape=want.s;geo=shapeGeometry(want.s);sim=Sim.create(geo.home);lines=geo.idx.length;gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);}M.i=want.m;markShape();yawT=yaw=.7;pitchT=pitch=.6;fit();dist=distT;
  if(!calm){Sim.scatter(sim);}
  recolor=true;say('نگه دارید، بکشید، رها کنید');
 }
-function leave(){if(TL.on)endStory();openSheet(false);G.on=false;state.grid=40;$('grid').value=40;$('grid').dispatchEvent(new Event('input'));hush();recolor=true;document.body.classList.remove('play');motion.auto=G.studioAuto;G.pts.clear();G.hold=null;G.trail=[];dirty=true;}
+function leave(){if(TL.on)endStory();openSheet(false);G.stage=null;G.on=false;state.grid=40;$('grid').value=40;$('grid').dispatchEvent(new Event('input'));hush();recolor=true;document.body.classList.remove('play');motion.auto=G.studioAuto;G.pts.clear();G.hold=null;G.trail=[];dirty=true;}
 function release(){
  const h=G.hold;G.hold=null;if(!h)return;
  if(G.energy>.3){Sim.blast(sim,rayAt(h),G.energy*(calm?.45:1),motion);S.music&&S.music.boom(G.energy);navigator.vibrate&&navigator.vibrate(25);}
@@ -1495,12 +1528,12 @@ function drawFx(){
   ctx.strokeStyle=e>=1?'#fff':`rgba(${tc},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,34,-Math.PI/2,-Math.PI/2+Math.PI*2*e);ctx.stroke();}
 }
 $('btnPlay').addEventListener('click',enter);$('btnStudio').addEventListener('click',leave);$('btnShape').addEventListener('click',()=>morph());
-window.__studio.game=G;window.__studio.morph=morph;window.__studio.shapes=SHAPES;
+window.__studio.game=G;window.__studio.morph=morph;window.__studio.openStage=openStageFile;window.__studio.shapes=SHAPES;
 /* ---------- shape sheet, sharing, clips ---------- */
 function openSheet(on){$('sheet').classList.toggle('open',on);$('btnList').setAttribute('aria-expanded',on);}
 const buttons=[];
 let found=new Set([0]);try{found=new Set(JSON.parse(localStorage.getItem('voxel-found'))||[0]);}catch(e){}
-function markShape(){$('title').textContent=SHAPES[G.shape][0];buttons.forEach((b,i)=>{b.classList.toggle('on',i===G.shape);b.classList.toggle('seen',found.has(i));});
+function markShape(){$('title').textContent=G.stage?G.stage.title:SHAPES[G.shape][0];buttons.forEach((b,i)=>{b.classList.toggle('on',!G.stage&&i===G.shape);b.classList.toggle('seen',found.has(i));});
  $('found').textContent='کشف‌شده: '+fa(found.size,0)+' از '+fa(SHAPES.length,0);}
 function discover(i){if(found.has(i))return;found.add(i);try{localStorage.setItem('voxel-found',JSON.stringify([...found]));}catch(e){}}
 for(const [title,list] of GROUPS){
@@ -1526,7 +1559,7 @@ $('btnList').addEventListener('click',()=>openSheet(!$('sheet').classList.contai
 stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#sheet,#playbar'))openSheet(false);},true);
 document.addEventListener('gesturestart',e=>e.preventDefault()); /* iOS page pinch */
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1)),n=(k,max)=>{const v=parseInt(q.get(k),10);return v>=0&&v<max?v:0;};return {s:n('s',SHAPES.length),m:n('m',MOODS.length)};}
-function shareLink(){return /^https?:/.test(location.protocol)?location.origin+location.pathname+'#s='+G.shape+'&m='+M.i:'';}
+function shareLink(){return /^https?:/.test(location.protocol)?location.origin+location.pathname+(G.stage?'':'#s='+G.shape+'&m='+M.i):'';}
 async function deliver(blob,name){
  const file=new File([blob],name,{type:blob.type});
  if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -1619,7 +1652,7 @@ function nextBeat(){
   try{localStorage.setItem('voxel-story','done');}catch(e){}}
 }
 function startStory(from){
- openSheet(false);storyAlloc();if(!HALO)haloInit();
+ if(G.stage)morph(G.shape);openSheet(false);storyAlloc();if(!HALO)haloInit();
  TL.on=true;TL.peek=false;TL.dream=0;TL.key='';document.body.classList.add('story');yaw=yawT=0;pitch=pitchT=0;
  /* take off from whatever is on screen */
  if(posData)for(let i=0;i<instances;i++)for(let a=0;a<3;a++)TL.pos[3*i+a]=posData[5*i+a]||TL.pos[3*i+a];

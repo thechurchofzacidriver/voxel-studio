@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Phone-sized smoke test (software GL: says nothing about real frame rate). usage: browser.py [outdir]"""
-import sys,os,json,threading,functools,http.server
+import sys,os,json,shutil,threading,functools,http.server
 from playwright.sync_api import sync_playwright
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1] if len(sys.argv)>1 else '/tmp/shots';os.makedirs(out,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -90,6 +90,36 @@ with sync_playwright() as p:
                     except (OSError,ValueError,TypeError,AttributeError):
                         valid=False
                     check(valid,f'{eng} real Studio stage package downloads and validates')
+                    # The same downloaded file, opened by the Game through its file picker.
+                    shutil.copy(geometry_path,f'{out}/{eng}.stage-package.json')
+                    points=len(geometry['points'])
+                    pg.tap('#btnPlay');pg.wait_for_timeout(800);base=pg.evaluate('__studio.sim.n')
+                    pg.tap('#btnList')
+                    with pg.expect_file_chooser() as chooser: pg.tap('#btnStage')
+                    chooser.value.set_files(f'{out}/{eng}.stage-package.json')
+                    pg.wait_for_function(f'__studio.game.stage&&__studio.sim.n==={points}',timeout=30000)
+                    pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
+                    pg.screenshot(path=f'{out}/{eng}-stage.png')
+                    check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game plays the Studio stage ({points} cubes)')
+                    pg.tap('#btnBoom');pg.wait_for_timeout(1500)
+                    check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} stage explodes, finite')
+                    bad=f'{out}/bad.json';open(bad,'w').write('{broken')
+                    pg.set_input_files('#stageFile',bad);pg.wait_for_timeout(800)
+                    check(pg.evaluate(f'__studio.sim.n==={points}'),f'{eng} bad package is rejected, stage kept')
+                    pg.tap('#btnShape');pg.wait_for_timeout(1000)
+                    check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.sim.pos.every(Number.isFinite)'),f'{eng} next shape leaves the stage')
+                    # A package with a different cube count: a parametric curve exported by Studio.
+                    pg.tap('#btnList');pg.tap('#btnStudio');pg.tap('[data-tab=spiro]');pg.wait_for_timeout(1000)
+                    with pg.expect_download(timeout=30000) as curve: pg.tap('#btnGeometryExport')
+                    shutil.copy(curve.value.path(),f'{out}/{eng}-curve.json')
+                    count=len(json.load(open(f'{out}/{eng}-curve.json',encoding='utf-8'))['files']['assets/geometry/studio-spiro-0.json']['points'])
+                    pg.set_input_files('#stageFile',f'{out}/{eng}-curve.json')  # opening from Studio enters the Game
+                    pg.wait_for_function(f'__studio.game.on&&__studio.sim.n==={count}',timeout=30000)
+                    pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
+                    pg.screenshot(path=f'{out}/{eng}-curve.png')
+                    check(count!=base and pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game resizes to {count} cubes from {base}')
+                    pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_timeout(1500)
+                    check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.story.on'),f'{eng} story restores the game cube count')
                 else:
                     check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)
