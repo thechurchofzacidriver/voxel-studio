@@ -18,3 +18,7 @@
 - Runtime (`TL`): own spring motion and camera, halo point pass, idle signals (max 3), endless seeded dreams, idle peek in free play (max 2 per session). The simulation and `home[]` are untouched.
 - Keep it invitational: signals never guilt the player, and skip is always visible.
 - Checks: `node scripts/check_story.js`; `scripts/story_flow.py` runs from the repo's `tests/` folder.
+
+## وضعیت پس از جداسازی (2026-12-15)
+- `index.html` بازی، `story.html` داستان (`<script id="story">`)، `dance.html` رقص، `studio.html` و `coral-studio.html` استودیو. یادداشت‌های بالا درباره‌ی idle peek و اشتراک runtime دیگر معتبر نیستند.
+- بازی: پالت خودکار می‌چرخد، حال‌وهوا با هر پنج کشف عوض می‌شود؛ بسته‌ی مرحله می‌تواند `design.palette|mood|burst` را تعیین کند.
