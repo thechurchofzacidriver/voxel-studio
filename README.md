@@ -5,7 +5,7 @@
 ## بازی
 - نگه داشتن: جمع شدن انرژی؛ رها کردن: انفجار
 - کشیدن: رد و گرداب · دو انگشت: چرخاندن و زوم
-- `☰`: ۴۵ شکل در چهار گروه (فرکتال‌ها، احجام، سطوح، منحنی‌ها) و ابرشکل تصادفی، شمارنده‌ی کشف، ارسال تصویر، ضبط کلیپ، استودیو
+- `☰`: ۴۵ شکل در چهار گروه (فرکتال‌ها، احجام، سطوح، منحنی‌ها) و ابرشکل تصادفی، شمارنده‌ی کشف، ارسال تصویر، ضبط کلیپ، باز کردن مرحله
 
 ## نصب روی گوشی
 بعد از انتشار روی یک نشانی HTTPS:
@@ -25,10 +25,12 @@ Settings ← Pages ← Deploy from a branch ← `main` / root
 python3 tests/check.py index.html         # شبیه‌سازی (Node)
 python3 tests/check_shapes.py index.html  # فرکتال‌ها (Node)
 python3 tests/browser.py                  # نمای موبایل (Playwright)
+python3 tests/studio.py                   # استقلال ویرایشگر و بازی (Playwright)
 ```
 
 ## پوشه‌ها
 - `index.html` بازی
+- `studio.html` ویرایشگر سطوح و گل‌های پارامتری (خروجی PNG و بسته‌ی مرحله)؛ مستقل از بازی
 - `coral-studio.html` استودیوی فرکتال و مرجان (Raymarching و Path Tracing؛ روی گوشی سنگین است)
 - `skill/` اسکیل `math-studio-motion-lab` (مبنای آن `index.html` همین ریپو است)
 
