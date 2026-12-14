@@ -1,5 +1,5 @@
 /* every scene returns exactly n finite cubes */
-const fs=require('fs'),h=fs.readFileSync(__dirname+'/../index.html','utf8');
+const fs=require('fs'),h=fs.readFileSync(__dirname+'/../story.html','utf8');
 const Story=new Function(h.match(/<script id="story">([\s\S]*?)<\/script>/)[1].replace(/if\(typeof module.*$/m,'')+';return Story;')();
 let bad=0;const names=Object.keys(Story.SCENES);
 for(const n of [1600,3136])for(const s of names)for(const seed of s==='dream'?[1,2,3,4,5,6]:[1]){

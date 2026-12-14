@@ -122,8 +122,8 @@ with sync_playwright() as p:
                     pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
                     pg.screenshot(path=f'{out}/{eng}-curve.png')
                     check(count!=base and pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game resizes to {count} cubes from {base}')
-                    pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_timeout(1500)
-                    check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.story.on'),f'{eng} story restores the game cube count')
+                    pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_url('**/story.html');pg.wait_for_function('!!window.__studio&&!!__studio.story')
+                    check(True,f'{eng} Story opens as its own page')
                 else:
                     check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Play the story like a person: tap, hold, mash, skip, replay, idle peek. usage: story_flow.py [outdir]"""
+"""Play the story like a person: tap, hold, mash, skip, resume, replay; the Story and the Game stay apart. usage: story_flow.py [outdir]"""
 import sys,os,threading,functools,http.server
 from playwright.sync_api import sync_playwright
+import re
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1] if len(sys.argv)>1 else '/tmp/shots';os.makedirs(out,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -9,13 +10,19 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,director
 fail=0
 def check(ok,name):
     global fail;fail+=not ok;print('PASSED' if ok else 'FAILED',name,flush=True)
+game=open(os.path.join(root,'index.html'),encoding='utf-8').read();story=open(os.path.join(root,'story.html'),encoding='utf-8').read()
+check(not re.search(r'id="(story|tale)"|voxel-story|\bStory\.|\bTL\.',game),'Game carries no story code or storage')
+check(set(re.findall(r"localStorage\.\w+\('([^']+)'",story))=={'voxel-story'},'Story uses only its own storage key')
+check(not re.search(r'id="(shapes|sim)"|MathShapes|MotionSim|stage-loader',story),'Story carries no Game runtime')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for w,h in ((390,760),(844,390)):
-        pg=b.new_context(viewport={'width':w,'height':h},has_touch=True).new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_timeout(2000)
+        pg=b.new_context(viewport={'width':w,'height':h},has_touch=True).new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));seen=[]
+        pg.on('request',lambda r:'127.0.0.1' in r.url and seen.append(r.url.rsplit(f'{srv.server_port}/',1)[-1]))
+        pg.add_init_script("navigator.serviceWorker&&(navigator.serviceWorker.register=()=>Promise.resolve())")
+        pg.goto(f'http://127.0.0.1:{srv.server_port}/story.html');pg.wait_for_timeout(2000)
         S='__studio.story'
-        check(pg.evaluate(S+'.on'),f'{w}x{h} first visit opens the story')
+        check(pg.evaluate(S+'.i')==0,f'{w}x{h} first visit starts the story')
         pg.wait_for_function(S+'.t>1.3',timeout=30000);pg.mouse.click(w/2,h*.45)
         check(pg.evaluate(S+'.i')==1,'tap advances')
         if w<500:
@@ -31,12 +38,16 @@ with sync_playwright() as p:
             check(pg.evaluate(S+'.dream')>=4,'new pictures keep coming')
         else:
             pg.evaluate('__studio.goBeat(5)');pg.wait_for_function(S+'.age>8',timeout=90000);pg.screenshot(path=f'{out}/landscape.png')
-        pg.tap('#btnSkip');pg.wait_for_timeout(500);check(not pg.evaluate(S+'.on') and pg.is_visible('#playbar'),'skip to free play')
-        if w<500:
-            pg.wait_for_function('__studio.sim.state===0',timeout=120000);pg.evaluate(S+'.freeIdle=24.5');pg.wait_for_function(S+'.on&&'+S+'.peek',timeout=30000)
-            pg.wait_for_function(S+'.age>3.5',timeout=60000);pg.screenshot(path=f'{out}/peek.png');pg.mouse.click(w/2,h*.45);check(not pg.evaluate(S+'.on'),'idle peek appears and leaves on touch')
-            pg.tap('#btnList');pg.tap('#btnTale');check(pg.evaluate(S+'.on&&'+S+'.i===0'),'story can be replayed');pg.tap('#btnSkip')
-            pg.reload();pg.wait_for_timeout(1500);check(not pg.evaluate(S+'.on'),'finished story does not reopen')
+        check(not any(u.startswith(('index.html','game/','studio.html','dance.html')) for u in seen),f'{w}x{h} Story loads nothing from other products {seen}')
+        pg.evaluate('__studio.goBeat(3)');pg.reload();pg.wait_for_timeout(1500)
+        check(pg.evaluate(S+'.i')==3,f'{w}x{h} reload resumes where the reader left')
+        pg.tap('#btnMute');check(not pg.evaluate('__studio.sound.on'),f'{w}x{h} sound can be turned off')
+        pg.tap('#btnSkip');pg.wait_for_url('**/index.html');pg.wait_for_function('!!window.__studio&&!!__studio.game')
+        check(pg.is_visible('#playbar'),f'{w}x{h} skip leads to free play')
+        pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_url('**/story.html');pg.wait_for_function('!!window.__studio&&!!__studio.story')
+        check(pg.evaluate(S+'.i')==0,f'{w}x{h} a finished story starts again from the beginning')
+        pg.evaluate("localStorage.removeItem('voxel-story')");pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_timeout(1500)
+        check(pg.url.endswith('index.html') and pg.evaluate("__studio.game.on&&localStorage.getItem('voxel-story')===null"),f'{w}x{h} Game opens straight into play')
         check(not errs,f'{w}x{h} no page errors {errs[:3]}')
     b.close()
 srv.shutdown();sys.exit(1 if fail else 0)

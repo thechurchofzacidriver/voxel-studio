@@ -45,9 +45,9 @@ with sync_playwright() as p:
             for button,suffix in (('#btnExport','.png'),('#btnGeometryExport','.stage-package.json')):
                 with pg.expect_download(timeout=30000) as d:pg.locator(button).click()
                 check(d.value.suggested_filename.endswith(suffix) and os.path.getsize(d.value.path())>10000,f'{tag} export {suffix}')
-            check(not any(u.startswith(('index.html','game/','dance.html')) for u in seen),f'{tag} Studio loads nothing from other products {seen}')
+            check(not any(u.startswith(('index.html','story.html','game/','dance.html')) for u in seen),f'{tag} Studio loads nothing from other products {seen}')
             seen.clear();pg.goto(base+'index.html#s=0');pg.wait_for_timeout(2500)
-            check(pg.evaluate('__studio.game.on') and not any(u.startswith(('studio.html','coral-studio.html')) for u in seen),f'{tag} Game starts without the Studio')
+            check(pg.evaluate('__studio.game.on') and not any(u.startswith(('studio.html','story.html','coral-studio.html')) for u in seen),f'{tag} Game starts without the Studio')
             check(not errs,f'{tag} no console errors {errs[:3]}');c.close()
         b.close()
 srv.shutdown();sys.exit(1 if fail else 0)
