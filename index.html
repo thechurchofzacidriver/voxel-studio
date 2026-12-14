@@ -134,13 +134,12 @@ body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-heigh
         <button class="tool" id="btnList" aria-expanded="false">☰<span>شکل‌ها</span></button>
         <button class="tool" id="btnMood">◐<span>حال‌وهوا</span></button>
         <button class="tool" id="btnSound" aria-label="صدا" aria-pressed="true">♪<span>صدا</span></button>
-        <button class="tool" id="btnDance2">♫<span>رقص</span></button>
       </div>
     </div>
   </section>
 </div>
     <div id="sheet" role="dialog" aria-label="شکل‌ها"><div class="grab"></div><div class="sgroup">شکل انفجار</div><div id="bursts"></div><div id="found"></div><div id="sgrid"></div>
-      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnTale">داستان ✦</button><button id="btnDance">رقص ♫</button><button id="btnStage">باز کردن مرحله</button><button id="btnStudio">استودیو</button></div><input id="stageFile" type="file" accept=".json,application/json" hidden></div>
+      <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnStage">باز کردن مرحله</button></div><input id="stageFile" type="file" accept=".json,application/json" hidden></div>
 <script id="sim">
 /* Motion Engine V2 — pure simulation, no DOM. home[] is never written after creation. */
 const MotionSim=(function(){
@@ -1011,8 +1010,7 @@ function drawFx(){
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,30+60*e,0,7);ctx.fill();
   ctx.strokeStyle=e>=1?'#fff':`rgba(${tc},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,34,-Math.PI/2,-Math.PI/2+Math.PI*2*e);ctx.stroke();}
 }
-/* a plain link: the Studio is a separate product and hands stages over only as package files */
-$('btnStudio').addEventListener('click',()=>{location.href='studio.html';});$('btnShape').addEventListener('click',()=>morph());
+$('btnShape').addEventListener('click',()=>morph());
 window.__studio.game=G;window.__studio.morph=morph;window.__studio.openStage=openStageFile;window.__studio.shapes=SHAPES;
 /* ---------- shape sheet, sharing, clips ---------- */
 function openSheet(on){$('sheet').classList.toggle('open',on);$('btnList').setAttribute('aria-expanded',on);}
@@ -1037,7 +1035,7 @@ function markTheme(){[...$('themes').children].forEach((b,i)=>b.classList.toggle
  d.style.background=t?'conic-gradient(from 200deg,#'+t.hex.join(',#')+',#'+t.hex[0]+')':'conic-gradient(#ff5e6c,#ffe29a,#16d19a,#6aa8ff,#c264ff,#ff5e6c)';b.append(d,s);
  b.addEventListener('click',()=>{PAL.auto=!t;if(t){PAL.i=n-1;say('پالت '+t.name);}PAL.dirty=true;PAL.last=0;try{t?localStorage.setItem('voxel-theme',t.id):localStorage.removeItem('voxel-theme');}catch(e){}markTheme();});$('themes').appendChild(b);});
 markTheme();
-$('btnBoom').addEventListener('click',explode);$('btnDance2').addEventListener('click',()=>location.href='dance.html');
+$('btnBoom').addEventListener('click',explode);
 window.__studio.explode=explode;window.__studio.palette=PAL;window.__studio.reform=()=>Sim.reform(sim);
 $('btnList').addEventListener('click',()=>openSheet(!$('sheet').classList.contains('open')));
 stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#sheet,#playbar'))openSheet(false);},true);
@@ -1110,10 +1108,6 @@ void main(){vec2 d=gl_PointCoord*2.0-1.0;float f=max(0.0,1.0-dot(d,d));o=vec4(vC
  for(const [name,size,off] of [['iPos',3,0],['iGlow',4,12]]){const l=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,28,off);}
  gl.bindVertexArray(null);HALO=H;
 }
-/* a plain link: the Story is a separate product */
-$('btnTale').addEventListener('click',()=>{location.href='story.html';});
-$('btnDance').addEventListener('click',()=>{location.href='dance.html';});
-
 rebuild();requestAnimationFrame(frame);enter();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

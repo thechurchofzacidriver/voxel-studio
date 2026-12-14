@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play the story like a person: tap, hold, mash, skip, resume, replay; the Story and the Game stay apart. usage: story_flow.py [outdir]"""
+"""Play the story like a person: tap, hold, mash, resume, replay; the Story and the Game stay apart. usage: story_flow.py [outdir]"""
 import sys,os,threading,functools,http.server
 from playwright.sync_api import sync_playwright
 import re
@@ -14,6 +14,10 @@ game=open(os.path.join(root,'index.html'),encoding='utf-8').read();story=open(os
 check(not re.search(r'id="(story|tale)"|voxel-story|\bStory\.|\bTL\.',game),'Game carries no story code or storage')
 check(set(re.findall(r"localStorage\.\w+\('([^']+)'",story))=={'voxel-story'},'Story uses only its own storage key')
 check(not re.search(r'id="(shapes|sim)"|MathShapes|MotionSim|stage-loader',story),'Story carries no Game runtime')
+for name in ('index','story','studio','dance','coral-studio'):
+    src=open(os.path.join(root,name+'.html'),encoding='utf-8').read()
+    links=re.findall(r'''(?:href=|location\.href=|window\.open\()["'](?:\./)?((?:index|story|studio|dance|coral-studio)\.html)''',src)
+    check(not links,f'{name}.html links to no other product {links}')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for w,h in ((390,760),(844,390)):
@@ -42,12 +46,10 @@ with sync_playwright() as p:
         pg.evaluate('__studio.goBeat(3)');pg.reload();pg.wait_for_timeout(1500)
         check(pg.evaluate(S+'.i')==3,f'{w}x{h} reload resumes where the reader left')
         pg.tap('#btnMute');check(not pg.evaluate('__studio.sound.on'),f'{w}x{h} sound can be turned off')
-        pg.tap('#btnSkip');pg.wait_for_url('**/index.html');pg.wait_for_function('!!window.__studio&&!!__studio.game')
-        check(pg.is_visible('#playbar'),f'{w}x{h} skip leads to free play')
-        pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_url('**/story.html');pg.wait_for_function('!!window.__studio&&!!__studio.story')
+        pg.evaluate("localStorage.setItem('voxel-story','done')");pg.reload();pg.wait_for_function('!!window.__studio&&!!__studio.story')
         check(pg.evaluate(S+'.i')==0,f'{w}x{h} a finished story starts again from the beginning')
         pg.evaluate("localStorage.removeItem('voxel-story')");pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_timeout(1500)
-        check(pg.url.endswith('index.html') and pg.evaluate("__studio.game.on&&localStorage.getItem('voxel-story')===null"),f'{w}x{h} Game opens straight into play')
+        check(pg.evaluate("__studio.game.on&&localStorage.getItem('voxel-story')===null"),f'{w}x{h} Game opens straight into play')
         check(not errs,f'{w}x{h} no page errors {errs[:3]}')
     b.close()
 srv.shutdown();sys.exit(1 if fail else 0)

@@ -53,7 +53,7 @@ with sync_playwright() as p:
                     pg.tap('#btnList')  # clip recording closes the shape sheet
                 with pg.expect_download(timeout=30000) as dl: pg.tap('#btnShare')
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
-                pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_url('**/studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim');pg.wait_for_timeout(800)
+                pg.goto(url.split('index.html')[0]+'studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim');pg.wait_for_timeout(800)
                 pg.screenshot(path=f'{out}/{eng}-studio.png')
                 check(pg.evaluate('__studio.sim.n')==1600,f'{eng} Studio opens as its own page')
                 # Exercise the real Studio → JSON download path, then validate the
@@ -94,7 +94,7 @@ with sync_playwright() as p:
                     # The same downloaded file, opened by the Game through its file picker.
                     shutil.copy(geometry_path,f'{out}/{eng}.stage-package.json')
                     points=len(geometry['points'])
-                    pg.tap('#btnPlay');pg.wait_for_url('**/index.html#s=0');pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800);base=pg.evaluate('__studio.sim.n')
+                    pg.goto(url);pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800);base=pg.evaluate('__studio.sim.n')
                     pg.tap('#btnList')
                     with pg.expect_file_chooser() as chooser: pg.tap('#btnStage')
                     chooser.value.set_files(f'{out}/{eng}.stage-package.json')
@@ -110,20 +110,18 @@ with sync_playwright() as p:
                     pg.tap('#btnShape');pg.wait_for_timeout(1000)
                     check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.sim.pos.every(Number.isFinite)'),f'{eng} next shape leaves the stage')
                     # A package with a different cube count: a parametric curve exported by Studio.
-                    pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_url('**/studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim')
+                    pg.goto(url.split('index.html')[0]+'studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim')
                     pg.tap('[data-tab=spiro]');pg.wait_for_timeout(1000)
                     with pg.expect_download(timeout=30000) as curve: pg.tap('#btnGeometryExport')
                     shutil.copy(curve.value.path(),f'{out}/{eng}-curve.json')
                     count=len(json.load(open(f'{out}/{eng}-curve.json',encoding='utf-8'))['files']['assets/geometry/studio-spiro-0.json']['points'])
-                    pg.tap('#btnPlay');pg.wait_for_url('**/index.html#s=0');pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800)
+                    pg.goto(url);pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800)
                     base=pg.evaluate('__studio.sim.n')  # a reload may pick the other grid (voxel-lowq)
                     pg.set_input_files('#stageFile',f'{out}/{eng}-curve.json')
                     pg.wait_for_function(f'__studio.game.on&&__studio.sim.n==={count}',timeout=30000)
                     pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
                     pg.screenshot(path=f'{out}/{eng}-curve.png')
                     check(count!=base and pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game resizes to {count} cubes from {base}')
-                    pg.tap('#btnList');pg.tap('#btnTale');pg.wait_for_url('**/story.html');pg.wait_for_function('!!window.__studio&&!!__studio.story')
-                    check(True,f'{eng} Story opens as its own page')
                 else:
                     check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)

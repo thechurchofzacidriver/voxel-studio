@@ -108,7 +108,6 @@ select{background:#ffffff0a;border-color:var(--edge);color:#fff}select option{ba
     <button class="tab active" data-tab="surf">سطوح ریاضی</button>
     <button class="tab" data-tab="spiro">گل پارامتری</button>
   </div>
-  <button class="ibtn" id="btnPlay" title="رفتن به بازی">▶</button>
   <button class="ibtn" id="btnExport" title="خروجی PNG">⤓</button>
   <button class="ibtn" id="btnGeometryExport" title="ساخت بستهٔ مستقل مرحله">◇</button>
 </header>
@@ -831,7 +830,6 @@ function say(text){const h=$('msg');h.textContent=text;h.classList.add('show');c
 motion.burstShape='auto';motion.nburst=0;
 $('btnBurst').addEventListener('click',()=>{motion.facing=yaw;});
 /* a plain link: the Game is a separate product and receives stages only as package files */
-$('btnPlay').addEventListener('click',()=>{location.href='index.html#s=0';});
 rebuild();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
