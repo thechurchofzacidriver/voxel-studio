@@ -5,7 +5,8 @@
 - DEC-003 — ACCEPTED — simulation جدا از DOM و قابل آزمون باقی بماند.
 - DEC-004 — ACCEPTED — تجربه هنری تعاملی بدون مکانیک‌های دست‌کاری‌گرانه retention.
 - DEC-005 — ACCEPTED — شکل‌های فرکتالی به‌صورت voxel point sets برای امکان morph.
-- DEC-006 — ACCEPTED — هویت محصول Voxel Studio برابر Universe است.
+- DEC-006 — SUPERSEDED by DEC-010 — هویت محصول Voxel Studio برابر Universe است.
 - DEC-007 — ACCEPTED — زبان بصری Hybrid: voxel خوانا + متریال و نورپردازی پیشرفته.
 - DEC-008 — ACCEPTED — تکامل Continuous: پژوهش و پیشنهاد مستمر؛ تغییر پایدار با تأیید انسانی.
 - DEC-009 — ACCEPTED — مستندات در مخزن اصلی و شاخه بازبینی انجام شوند؛ main تا تأیید PR دست‌نخورده بماند.
+- DEC-010 — ACCEPTED (2026-12-14) — Game، Dance، Story و Studio چهار محصول مستقل‌اند و هر کدام جداگانه توسعه می‌یابند.

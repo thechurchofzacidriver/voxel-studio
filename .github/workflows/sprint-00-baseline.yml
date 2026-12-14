@@ -42,13 +42,21 @@ jobs:
           python -m playwright install --with-deps chromium webkit
 
       - name: Simulation invariants
-        run: python tests/check.py index.html
+        run: |
+          python tests/check.py index.html
+          python tests/check.py studio.html
 
       - name: Shape generator invariants
         run: python tests/check_shapes.py index.html
 
       - name: Story composition invariants
         run: node tests/check_story.js
+
+      - name: Stage Data export and independent-load contract
+        run: node tests/stage_data_contract.mjs
+
+      - name: Game-side stage package loader and round-trip
+        run: node tests/game_stage_loader.mjs
 
       - name: Story interaction flow
         run: python tests/story_flow.py artifacts/story
@@ -58,6 +66,9 @@ jobs:
 
       - name: Mobile and browser smoke tests
         run: python tests/browser.py artifacts/browser
+
+      - name: Studio independence and editor behaviour
+        run: python tests/studio.py artifacts/studio
 
       - name: Capture six visual reference scenes
         run: python tests/visual_benchmark.py artifacts/visual

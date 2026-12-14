@@ -31,7 +31,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button,a.b{font-family:inherit;color:#fff1e8;cursor:pointer;border:1px solid #ffffff1f;background:#12081e99;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-decoration:none}
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline:12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 #back{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:12px;font-weight:700}
-#now{text-align:end;font-size:12px;opacity:.85;direction:ltr}
+#now{margin-inline-start:auto;text-align:end;font-size:12px;opacity:.85;direction:ltr}
 #beat{display:flex;gap:5px;justify-content:flex-end;margin-top:6px}#beat i{width:7px;height:7px;border-radius:9px;background:#ffffff33;transition:.08s}#beat i.on{background:var(--accent);box-shadow:0 0 10px var(--accent)}
 #dock{position:fixed;inset-inline:0;bottom:0;padding:26px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#05020acc)}
 #genres{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 14px 10px;direction:ltr;scroll-snap-type:x proximity}
@@ -58,7 +58,7 @@ body.clean #dock,body.clean #top,body.clean #toast{display:none}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"><a class="b" id="back" href="index.html#s=0">→ بازی</a><div id="now"><div id="info" aria-live="polite"></div><div id="beat"><i></i><i></i><i></i><i></i></div></div></div>
+<div id="top"><div id="now"><div id="info" aria-live="polite"></div><div id="beat"><i></i><i></i><i></i><i></i></div></div></div>
 <div id="toast" aria-live="polite"></div>
 <div id="dock">
  <div id="genres" role="group" aria-label="سبک"></div>

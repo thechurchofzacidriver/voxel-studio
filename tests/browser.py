@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Phone-sized smoke test (software GL: says nothing about real frame rate). usage: browser.py [outdir]"""
-import sys,os,threading,functools,http.server
+import sys,os,json,shutil,threading,functools,http.server
 from playwright.sync_api import sync_playwright
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1] if len(sys.argv)>1 else '/tmp/shots';os.makedirs(out,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -53,8 +53,77 @@ with sync_playwright() as p:
                     pg.tap('#btnList')  # clip recording closes the shape sheet
                 with pg.expect_download(timeout=30000) as dl: pg.tap('#btnShare')
                 check(os.path.getsize(dl.value.path())>10000,f'{eng} picture export')
-                pg.tap('#btnList');pg.tap('#btnStudio');pg.wait_for_timeout(800);pg.screenshot(path=f'{out}/{eng}-studio.png')
-                check(not pg.evaluate('__studio.game.on') and pg.evaluate('__studio.sim.n')==1600,f'{eng} back to studio')
+                pg.goto(url.split('index.html')[0]+'studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim');pg.wait_for_timeout(800)
+                pg.screenshot(path=f'{out}/{eng}-studio.png')
+                check(pg.evaluate('__studio.sim.n')==1600,f'{eng} Studio opens as its own page')
+                # Exercise the real Studio → JSON download path, then validate the
+                # downloaded artifact rather than only testing a synthetic fixture.
+                if pg.locator('#btnGeometryExport').count():
+                    with pg.expect_download(timeout=30000) as geometry_download:
+                        pg.tap('#btnGeometryExport')
+                    geometry_path=geometry_download.value.path()
+                    try:
+                        with open(geometry_path,encoding='utf-8') as geometry_file:
+                            bundle=json.load(geometry_file)
+                        files=bundle.get('files',{})
+                        stage=files.get('stage.json',{})
+                        geometry_ref=stage.get('geometry',{})
+                        geometry_path_in_bundle=geometry_ref.get('asset')
+                        geometry=files.get(geometry_path_in_bundle,{})
+                        manifest=bundle.get('manifest',{}).get('files',[])
+                        entries={entry.get('path'):entry for entry in manifest}
+                        valid=(bundle.get('schema')=='voxel-stage-package' and
+                               bundle.get('packageVersion')==1 and
+                               stage.get('schema')=='voxel-stage' and
+                               stage.get('schemaVersion')==1 and
+                               isinstance(stage.get('stageId'),str) and
+                               geometry_ref.get('geometryId')==geometry.get('geometryId') and
+                               geometry.get('schema')=='voxel-geometry' and
+                               geometry.get('formatVersion')==1 and
+                               geometry.get('geometryId','').startswith('studio-') and
+                               isinstance(geometry.get('points'),list) and len(geometry['points'])>0 and
+                               isinstance(geometry.get('edges'),list) and
+                               all(len(point.get('position',[]))==3 and
+                                   all(isinstance(value,(int,float)) for value in point['position'])
+                                   for point in geometry['points']) and
+                               len(manifest)==2 and set(entries)==set(files) and
+                               'stage.json' in entries and geometry_path_in_bundle in entries)
+                    except (OSError,ValueError,TypeError,AttributeError):
+                        valid=False
+                    check(valid,f'{eng} real Studio stage package downloads and validates')
+                    # The same downloaded file, opened by the Game through its file picker.
+                    shutil.copy(geometry_path,f'{out}/{eng}.stage-package.json')
+                    points=len(geometry['points'])
+                    pg.goto(url);pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800);base=pg.evaluate('__studio.sim.n')
+                    pg.tap('#btnList')
+                    with pg.expect_file_chooser() as chooser: pg.tap('#btnStage')
+                    chooser.value.set_files(f'{out}/{eng}.stage-package.json')
+                    pg.wait_for_function(f'__studio.game.stage&&__studio.sim.n==={points}',timeout=30000)
+                    pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
+                    pg.screenshot(path=f'{out}/{eng}-stage.png')
+                    check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game plays the Studio stage ({points} cubes)')
+                    pg.tap('#btnBoom');pg.wait_for_timeout(1500)
+                    check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} stage explodes, finite')
+                    bad=f'{out}/bad.json';open(bad,'w').write('{broken')
+                    pg.set_input_files('#stageFile',bad);pg.wait_for_timeout(800)
+                    check(pg.evaluate(f'__studio.sim.n==={points}'),f'{eng} bad package is rejected, stage kept')
+                    pg.tap('#btnShape');pg.wait_for_timeout(1000)
+                    check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.sim.pos.every(Number.isFinite)'),f'{eng} next shape leaves the stage')
+                    # A package with a different cube count: a parametric curve exported by Studio.
+                    pg.goto(url.split('index.html')[0]+'studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim')
+                    pg.tap('[data-tab=spiro]');pg.wait_for_timeout(1000)
+                    with pg.expect_download(timeout=30000) as curve: pg.tap('#btnGeometryExport')
+                    shutil.copy(curve.value.path(),f'{out}/{eng}-curve.json')
+                    count=len(json.load(open(f'{out}/{eng}-curve.json',encoding='utf-8'))['files']['assets/geometry/studio-spiro-0.json']['points'])
+                    pg.goto(url);pg.wait_for_function('!!window.__studio&&!!__studio.game');pg.wait_for_timeout(800)
+                    base=pg.evaluate('__studio.sim.n')  # a reload may pick the other grid (voxel-lowq)
+                    pg.set_input_files('#stageFile',f'{out}/{eng}-curve.json')
+                    pg.wait_for_function(f'__studio.game.on&&__studio.sim.n==={count}',timeout=30000)
+                    pg.wait_for_function('__studio.sim.state===0',timeout=90000);pg.wait_for_timeout(1500)
+                    pg.screenshot(path=f'{out}/{eng}-curve.png')
+                    check(count!=base and pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game resizes to {count} cubes from {base}')
+                else:
+                    check(False,f'{eng} real Studio geometry export button exists')
                 pg.goto(url.split('#')[0]+'?x#s=2&m=1');pg.wait_for_timeout(1500)
                 check(pg.evaluate('__studio.game.shape===2&&__studio.mood.i===1'),f'{eng} shared link restores shape+mood')
             else:
