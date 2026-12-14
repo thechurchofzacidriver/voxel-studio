@@ -24,9 +24,12 @@ with sync_playwright() as p:
             check(box[0]>=0 and box[1]<=w and box[2]<=h,f'{eng} {w}x{h} playbar fits {box}')
             check(pg.evaluate("!document.querySelector('#themes,#btnMood,#bursts')"),f'{eng} {w}x{h} no design pickers for the player')
             pg.tap('#btnList');check(pg.is_visible('#sheet'),f'{eng} {w}x{h} sheet opens')
+            check(pg.is_visible('#btnShare') and pg.locator('#stabs button').count()==4,f'{eng} {w}x{h} menu tabs and actions')
+            if w==390:
+                check(pg.evaluate("(()=>{const s=__studio,seen=new Set([s.game.shape]),total=s.shapes.filter(Boolean).length;for(let i=1;i<total;i++){s.morph();seen.add(s.game.shape);}const ok=seen.size===total&&!seen.has(1);s.morph(0);return ok})()"),f'{eng} next shape visits every shape once')
             if w==390:
                 pg.screenshot(path=f'{out}/{eng}-sheet.png');pg.tap('#btnList')
-                for i in (1,2,4,6,8):
+                for i in (2,4,6,8):
                     pg.evaluate(f'__studio.morph({i})')
                     pg.wait_for_function("__studio.sim.state===0",timeout=90000);pg.wait_for_timeout(1500)
                     pg.screenshot(path=f'{out}/{eng}-shape{i}.png')
