@@ -84,11 +84,11 @@ try:
         page.wait_for_function("!!window.__studio && !!window.__studio.morph", timeout=30000)
         page.wait_for_timeout(2500)
 
-        # Stable reference forms: math surface, fractal, organic coral, curve.
+        # Stable reference forms: math surface, fractal, closed surface, curve.
         scenes = [
             (0, "math-surface", "Math surface"),
             (2, "fractal-menger", "Menger fractal"),
-            (1, "living-coral", "Living coral"),
+            (28, "klein-surface", "Klein bottle"),
             (36, "curve-trefoil", "Trefoil curve"),
         ]
         for index, slug, label in scenes:

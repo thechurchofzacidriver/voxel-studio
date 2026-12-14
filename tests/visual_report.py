@@ -19,7 +19,7 @@ REPORT = ARTIFACT_DIR / "index.html"
 EXPECTED_SCENES = {
     "math-surface.png",
     "fractal-menger.png",
-    "living-coral.png",
+    "klein-surface.png",
     "curve-trefoil.png",
     "burst-menger.png",
     "reform-menger.png",
