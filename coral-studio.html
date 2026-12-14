@@ -2245,10 +2245,14 @@ function exportPNG(){
  var sc=Math.min(2.5,4800/Math.max(oldW,oldH));
  var ew=Math.round(oldW*sc),eh=Math.round(oldH*sc);
  canvas.width=ew;canvas.height=eh;
+ /* before any path-traced sample exists, the frame goes through prevT, which must match the export size */
+ var keep=null;
+ if(S.mode===4&&!previewOnly&&samples===0){keep=prevT;prevT=makeTarget(ew,eh);}
  renderCurrent();
  var url='';
  try{url=canvas.toDataURL('image/png');}catch(err){url='';}
  canvas.width=oldW;canvas.height=oldH;
+ if(keep){delTarget(prevT);prevT=keep;}
  renderCurrent();
  if(!url){toast('خروجی تصویر ممکن نشد','danger');return;}
  var a=document.createElement('a');
