@@ -200,6 +200,13 @@ select{background:#ffffff0a;border-color:var(--edge);color:#fff}select option{ba
         </div>
         <p class="note">برای تصاویر مرجع: n≈۵–۸ و d≈۳–۵ را امتحان کنید.</p>
       </div>
+      <section class="grp" id="stageDesign">
+          <h3>طراحی مرحله در بازی</h3>
+          <div class="ctl"><div class="ctl-top"><label for="dPalette">پالت</label></div><div class="sel-wrap"><select id="dPalette"><option value="">خودکار</option><option value="candy">آبنبات</option><option value="gelato">بستنی</option><option value="galaxy">کهکشان</option><option value="ocean">اقیانوس</option><option value="reef">مرجان</option><option value="forest">جنگل</option><option value="royal">سلطنتی</option><option value="aurora">شفق</option><option value="sunset">غروب</option><option value="sakura">شکوفه</option><option value="ice">یخ</option></select></div></div>
+          <div class="ctl"><div class="ctl-top"><label for="dMood">حال‌وهوا</label></div><div class="sel-wrap"><select id="dMood"><option value="">خودکار</option><option value="0">مه</option><option value="1">گرداب</option><option value="2">باران</option><option value="3">تپش</option><option value="4">سکوت</option></select></div></div>
+          <div class="ctl"><div class="ctl-top"><label for="dBurst">شکل انفجار</label></div><div class="sel-wrap"><select id="dBurst"><option value="">خودکار</option><option value="nova">نواختر</option><option value="galaxy">کهکشان</option><option value="rings">حلقه‌ها</option><option value="vortex">گردباد</option><option value="flower">گل</option><option value="heart">قلب</option><option value="helix">مارپیچ DNA</option><option value="wave">موج</option><option value="star">ستاره</option><option value="lattice">بلور</option><option value="infinity">بی‌نهایت</option></select></div></div>
+          <p class="note">فقط در بستهٔ مرحله ذخیره می‌شود و بازی آن را اجرا می‌کند.</p>
+      </section>
       <div id="p-motion">
         <section class="grp">
           <h3>ظرافت و موس</h3>
@@ -786,7 +793,8 @@ async function exportStudioGeometry(){
    title:{fa:'مرحلهٔ '+(tab==='surf'?'سطح ریاضی':'منحنی پارامتری'),en:'Studio authored stage'},
    geometryAsset:asset,
    difficulty:'normal',
-   design:{source:'voxel-studio',tab,parameters:{...state},paletteIndex:tab==='surf'?state.surfPal:state.spiroPal},
+   design:{source:'voxel-studio',tab,parameters:{...state},paletteIndex:tab==='surf'?state.surfPal:state.spiroPal,
+    ...($('dPalette').value&&{palette:$('dPalette').value}),...($('dMood').value&&{mood:Number($('dMood').value)}),...($('dBurst').value&&{burst:$('dBurst').value})},
    progression:{events:[]},objectives:[],controlsProfile:'default-touch'
   });
   const bundle=createStageBundle({stage,geometryAsset:asset});

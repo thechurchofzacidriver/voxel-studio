@@ -4,10 +4,11 @@ visual_direction: hybrid
 evolution_mode: continuous
 repository: thechurchofzacidriver/voxel-studio
 default_branch: main
-main_experience: index.html
-related_experiences:
-  - coral-studio.html
-  - dance.html
+products:
+  game: index.html
+  story: story.html
+  dance: dance.html
+  studio: [studio.html, coral-studio.html]
 architecture:
   current: standalone-html-webgl2
   simulation_block: script#sim

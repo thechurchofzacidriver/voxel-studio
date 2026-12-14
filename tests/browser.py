@@ -22,6 +22,7 @@ with sync_playwright() as p:
             check(pg.evaluate('__studio.game.on'),f'{eng} {w}x{h} starts in play mode')
             box=pg.evaluate("(()=>{const r=document.getElementById('playbar').getBoundingClientRect();return [r.left,r.right,r.bottom]})()")
             check(box[0]>=0 and box[1]<=w and box[2]<=h,f'{eng} {w}x{h} playbar fits {box}')
+            check(pg.evaluate("!document.querySelector('#themes,#btnMood,#bursts')"),f'{eng} {w}x{h} no design pickers for the player')
             pg.tap('#btnList');check(pg.is_visible('#sheet'),f'{eng} {w}x{h} sheet opens')
             if w==390:
                 pg.screenshot(path=f'{out}/{eng}-sheet.png');pg.tap('#btnList')
@@ -58,6 +59,7 @@ with sync_playwright() as p:
                 check(pg.evaluate('__studio.sim.n')==1600,f'{eng} Studio opens as its own page')
                 # Exercise the real Studio → JSON download path, then validate the
                 # downloaded artifact rather than only testing a synthetic fixture.
+                for sel,value in (('#dPalette','forest'),('#dMood','3'),('#dBurst','heart')): pg.select_option(sel,value)
                 if pg.locator('#btnGeometryExport').count():
                     with pg.expect_download(timeout=30000) as geometry_download:
                         pg.tap('#btnGeometryExport')
@@ -104,11 +106,13 @@ with sync_playwright() as p:
                     check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} game plays the Studio stage ({points} cubes)')
                     pg.tap('#btnBoom');pg.wait_for_timeout(1500)
                     check(pg.evaluate('__studio.sim.pos.every(Number.isFinite)'),f'{eng} stage explodes, finite')
+                    check(pg.evaluate("__studio.palette.i===5&&!__studio.palette.auto&&__studio.mood.i===3&&__studio.motion.burstShape==='heart'"),f'{eng} stage design drives palette, mood and burst')
                     bad=f'{out}/bad.json';open(bad,'w').write('{broken')
                     pg.set_input_files('#stageFile',bad);pg.wait_for_timeout(800)
                     check(pg.evaluate(f'__studio.sim.n==={points}'),f'{eng} bad package is rejected, stage kept')
                     pg.tap('#btnShape');pg.wait_for_timeout(1000)
                     check(pg.evaluate(f'!__studio.game.stage&&__studio.sim.n==={base}&&__studio.sim.pos.every(Number.isFinite)'),f'{eng} next shape leaves the stage')
+                    check(pg.evaluate("__studio.palette.auto&&__studio.motion.burstShape==='auto'"),f'{eng} leaving the stage restores automatic design')
                     # A package with a different cube count: a parametric curve exported by Studio.
                     pg.goto(url.split('index.html')[0]+'studio.html');pg.wait_for_function('!!window.__studio&&!!__studio.sim')
                     pg.tap('[data-tab=spiro]');pg.wait_for_timeout(1000)

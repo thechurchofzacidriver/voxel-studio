@@ -93,12 +93,6 @@ body.play #hint{top:calc(40px + env(safe-area-inset-top));font-size:21px;font-we
 body.play #hint.show{opacity:1;transform:none}
 body.play #stage::after{background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(0,0,0,.5))}
 body.play #playbar{display:flex;flex-direction:column;gap:8px;left:0;right:0;bottom:0;transform:none;max-width:none;padding:26px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(3,2,10,.82))}
-#themes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 12px;touch-action:pan-x}
-#themes::-webkit-scrollbar,#bursts::-webkit-scrollbar{display:none}
-#themes button{flex:0 0 58px;background:none;border:0;color:#cfc7e0;font-size:10.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
-#themes button:first-child{margin-inline-start:auto}#themes button:last-child{margin-inline-end:auto}
-#themes i{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff22;box-shadow:inset 0 0 8px #0008;transition:.2s}
-#themes button.on{color:#fff;font-weight:800}#themes button.on i{border-color:#fff;transform:scale(1.14);box-shadow:0 0 16px var(--accent)}
 #tools{display:flex;justify-content:center;gap:6px;padding:0 10px;margin:0 auto;width:100%;max-width:520px}
 .tool{flex:1 1 0;min-width:0;height:54px;border-radius:17px;background:var(--glass);border:1px solid var(--edge);color:#fff;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .12s,background .2s}
 .tool span{font-size:10px;opacity:.8;margin-top:4px;white-space:nowrap}
@@ -108,15 +102,12 @@ body.play #playbar{display:flex;flex-direction:column;gap:8px;left:0;right:0;bot
 body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-height:60%;border-radius:24px;background:rgba(17,12,31,.93);border:1px solid var(--edge);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 20px 60px #000a;animation:rise .28s ease}
 @keyframes rise{from{transform:translateY(18px);opacity:0}}
 .grab{width:38px;height:4px;border-radius:9px;background:#ffffff33;margin:-4px auto 10px}
-#bursts{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px;touch-action:pan-x}
-#bursts button{flex:0 0 auto;padding:0 14px;height:36px;border-radius:999px;border:1px solid var(--edge);background:#ffffff0a;color:#fff;font-size:12px;cursor:pointer}
-#bursts button.on{background:color-mix(in srgb,var(--accent) 40%,transparent);border-color:var(--accent)}
 .sgroup{color:var(--accent2);font-weight:800}
 .sgrid button,.sact button{background:#ffffff0a;border-color:var(--edge);color:#fff;border-radius:14px}
 .sgrid button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 .sgrid button.seen{color:var(--accent2)}
 .sact{background:rgb(17,12,31);border-top-color:var(--edge)}
-@media(max-height:500px){body.play #playbar{flex-direction:row;align-items:center;padding:14px 8px 8px;direction:rtl}#themes{flex:1;min-width:0}#themes button{flex-basis:46px}#themes span{display:none}#tools{width:auto;margin:0}.tool{flex:0 0 52px;height:46px}body.play #sheet.open{bottom:70px}}
+@media(max-height:500px){body.play #playbar{flex-direction:row;align-items:center;padding:14px 8px 8px;direction:rtl}#tools{width:auto;margin:0}.tool{flex:0 0 52px;height:46px}body.play #sheet.open{bottom:70px}}
 </style>
 </head>
 <body>
@@ -127,18 +118,16 @@ body.play #sheet.open{bottom:calc(132px + env(safe-area-inset-bottom));max-heigh
     <div id="hint" aria-live="polite"></div>
     <div id="title"></div>
     <div id="playbar">
-      <div id="themes" role="group" aria-label="پالت رنگ"></div>
       <div id="tools">
         <button class="tool main" id="btnBoom">✦<span>انفجار</span></button>
         <button class="tool" id="btnShape">❖<span>شکل بعد</span></button>
         <button class="tool" id="btnList" aria-expanded="false">☰<span>شکل‌ها</span></button>
-        <button class="tool" id="btnMood">◐<span>حال‌وهوا</span></button>
         <button class="tool" id="btnSound" aria-label="صدا" aria-pressed="true">♪<span>صدا</span></button>
       </div>
     </div>
   </section>
 </div>
-    <div id="sheet" role="dialog" aria-label="شکل‌ها"><div class="grab"></div><div class="sgroup">شکل انفجار</div><div id="bursts"></div><div id="found"></div><div id="sgrid"></div>
+    <div id="sheet" role="dialog" aria-label="شکل‌ها"><div class="grab"></div><div id="found"></div><div id="sgrid"></div>
       <div class="sact"><button id="btnShare">ارسال تصویر</button><button id="btnClip">ضبط کلیپ</button><button id="btnStage">باز کردن مرحله</button></div><input id="stageFile" type="file" accept=".json,application/json" hidden></div>
 <script id="sim">
 /* Motion Engine V2 — pure simulation, no DOM. home[] is never written after creation. */
@@ -711,7 +700,6 @@ const THEMES=[['candy','آبنبات','ff9ec4 ffc7a8 fff0a8 b5efc9 a9dcff','2416
  ['sunset','غروب','b9a0e8 e9a3cf ff9ea6 ffc49c ffecb3','2a1530'],['sakura','شکوفه','e7a6cb f6b8d0 ffd1de fff0f4 c4ead9','2b1829'],
  ['ice','یخ','a9bce4 bdd3f5 d5e6fb f2f8ff ded0ff','151d33']].map(([id,name,c,bg])=>({id,name,hex:c.split(' '),c:hexes(c),bg:hexes(bg)[0]}));
 const PAL={i:0,auto:true,seen:0,bg:[...THEMES[0].bg],dirty:true,cur:null,last:0};
-try{const v=localStorage.getItem('voxel-theme'),i=THEMES.findIndex(t=>t.id===v);if(i>=0){PAL.i=i;PAL.auto=false;}}catch(e){}
 function ramp(c,t){const x=clamp(t,0,.999)*(c.length-1),i=Math.floor(x),q=x-i,a=c[i],b=c[i+1];return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q];}
 /* colours glide to their target: the chosen theme in the game and in flight, the studio palette when formed there */
 function paint(dt){
@@ -934,12 +922,12 @@ function show(next){
 /* a stage package is independent data: it replaces the catalogue shape until another shape is chosen */
 function playStage(loaded){
  if(!G.on)enter();openSheet(false);
- if(!G.stage)G.baseCount=sim.n;
+ if(!G.stage)G.baseCount=sim.n;else dropDesign();
  const t=loaded.stage.title,name=t&&(t.fa||t.en);
  G.stage={id:loaded.stage.stageId,title:String(name||loaded.stage.stageId).slice(0,80)};
- show(loaded.rendererGeometry);say(G.stage.title);markShape();
+ show(loaded.rendererGeometry);useDesign(loaded.stage.design||{});say(G.stage.title);markShape();
 }
-function leaveStage(){if(!G.stage)return false;G.stage=null;resizeSim(G.baseCount);return true;}
+function leaveStage(){if(!G.stage)return false;G.stage=null;resizeSim(G.baseCount);dropDesign();return true;}
 async function openStageFile(file){
  try{
   const {loadGameStageBundle,GAME_LIMITS}=await import('./game/stage-loader.mjs');
@@ -958,7 +946,7 @@ function morph(to){
 function say(text){const h=$('hint');h.textContent=text;h.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>h.classList.remove('show'),3200);}
 function enter(){
  G.stage=null;G.on=true;document.body.classList.add('play');
- state.grid=Q.grid;rebuild();G.shape=0;const want=fromHash();if(want.s){G.shape=want.s;geo=shapeGeometry(want.s);sim=Sim.create(geo.home);lines=geo.idx.length;gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);}M.i=want.m;markShape();yawT=yaw=.7;pitchT=pitch=.6;fit();dist=distT;
+ state.grid=Q.grid;rebuild();G.shape=0;const want=fromHash();if(want.s){G.shape=want.s;geo=shapeGeometry(want.s);sim=Sim.create(geo.home);lines=geo.idx.length;gl.bindVertexArray(GL.lvao);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.idx,gl.STATIC_DRAW);gl.bindVertexArray(null);}M.i=new URLSearchParams(location.hash.slice(1)).has('m')?want.m:earnedMood();markShape();yawT=yaw=.7;pitchT=pitch=.6;fit();dist=distT;
  if(!calm){Sim.scatter(sim);}
  recolor=true;say('نگه دارید، بکشید، رها کنید');
 }
@@ -1018,23 +1006,26 @@ const buttons=[];
 let found=new Set([0]);try{found=new Set(JSON.parse(localStorage.getItem('voxel-found'))||[0]);}catch(e){}
 function markShape(){$('title').textContent=G.stage?G.stage.title:SHAPES[G.shape][0];buttons.forEach((b,i)=>{b.classList.toggle('on',!G.stage&&i===G.shape);b.classList.toggle('seen',found.has(i));});
  $('found').textContent='کشف‌شده: '+fa(found.size,0)+' از '+fa(SHAPES.length,0);}
-function discover(i){if(found.has(i))return;found.add(i);try{localStorage.setItem('voxel-found',JSON.stringify([...found]));}catch(e){}}
+function discover(i){if(found.has(i))return;found.add(i);if(!G.stage)useMood(earnedMood());try{localStorage.setItem('voxel-found',JSON.stringify([...found]));}catch(e){}}
 for(const [title,list] of GROUPS){
  const h=document.createElement('div');h.className='sgroup';h.textContent=title;const g=document.createElement('div');g.className='sgrid';$('sgrid').append(h,g);
  for(const i of list){const b=document.createElement('button');b.textContent=SHAPES[i][0];b.addEventListener('click',()=>{openSheet(false);morph(i);});buttons[i]=b;g.appendChild(b);}
 }
 const BNAMES={auto:'خودکار',nova:'نواختر',galaxy:'کهکشان',rings:'حلقه‌ها',vortex:'گردباد',flower:'گل',heart:'قلب',helix:'مارپیچ DNA',wave:'موج',star:'ستاره',lattice:'بلور',infinity:'بی‌نهایت'};
 motion.burstShape='auto';motion.nburst=0;
-for(const k of ['auto',...Sim.BURSTS]){const b=document.createElement('button');b.textContent=BNAMES[k];b.dataset.k=k;if(k==='auto')b.className='on';
- b.addEventListener('click',()=>{motion.burstShape=k;for(const x of $('bursts').children)x.classList.toggle('on',x===b);openSheet(false);explode();});$('bursts').appendChild(b);}
 function explode(){if(sim.state===Sim.ST.PRE)return;if(sim.state===Sim.ST.EXPLODE||sim.state===Sim.ST.DISPERSED){sim.state=Sim.ST.FORMED;}motion.facing=yaw;motion.tilt=pitch;Sim.burst(sim);G.idle=0;
  setTimeout(()=>{if(G.on&&sim.form){say(BNAMES[sim.form.kind]+' · '+THEMES[PAL.i].name);S.music&&S.music.boom(.7);navigator.vibrate&&navigator.vibrate(30);}},520);}
-function markTheme(){[...$('themes').children].forEach((b,i)=>b.classList.toggle('on',PAL.auto?b.dataset.i==='-1':+b.dataset.i===PAL.i));
- const th=THEMES[PAL.i];document.documentElement.style.setProperty('--accent','#'+th.hex[2]);document.documentElement.style.setProperty('--accent2','#'+th.hex[3]);document.documentElement.style.setProperty('--night','#'+th.hex[0]);}
-[null,...THEMES].forEach((t,n)=>{const b=document.createElement('button'),d=document.createElement('i'),s=document.createElement('span');b.dataset.i=n-1;s.textContent=t?t.name:'خودکار';
- d.style.background=t?'conic-gradient(from 200deg,#'+t.hex.join(',#')+',#'+t.hex[0]+')':'conic-gradient(#ff5e6c,#ffe29a,#16d19a,#6aa8ff,#c264ff,#ff5e6c)';b.append(d,s);
- b.addEventListener('click',()=>{PAL.auto=!t;if(t){PAL.i=n-1;say('پالت '+t.name);}PAL.dirty=true;PAL.last=0;try{t?localStorage.setItem('voxel-theme',t.id):localStorage.removeItem('voxel-theme');}catch(e){}markTheme();});$('themes').appendChild(b);});
+/* palette, mood and burst shape are stage design: they unfold with play or come with a stage package */
+function markTheme(){const th=THEMES[PAL.i];document.documentElement.style.setProperty('--accent','#'+th.hex[2]);document.documentElement.style.setProperty('--accent2','#'+th.hex[3]);document.documentElement.style.setProperty('--night','#'+th.hex[0]);}
 markTheme();
+const earnedMood=()=>Math.floor((found.size-1)/5)%MOODS.length;
+function useMood(i){if(i===M.i)return;setMood(i);S.music&&S.music.setMood(M.i);}
+function useDesign(d){
+ const i=THEMES.findIndex(t=>t.id===d.palette);if(i>=0){PAL.i=i;PAL.auto=false;PAL.dirty=true;PAL.last=0;markTheme();}
+ if(Number.isInteger(d.mood)&&d.mood>=0&&d.mood<MOODS.length)useMood(d.mood);
+ if(Sim.BURSTS.includes(d.burst))motion.burstShape=d.burst;
+}
+function dropDesign(){PAL.auto=true;motion.burstShape='auto';useMood(earnedMood());}
 $('btnBoom').addEventListener('click',explode);
 window.__studio.explode=explode;window.__studio.palette=PAL;window.__studio.reform=()=>Sim.reform(sim);
 $('btnList').addEventListener('click',()=>openSheet(!$('sheet').classList.contains('open')));
@@ -1082,7 +1073,6 @@ function hush(){if(S.music){S.music.volume(0);setTimeout(()=>{if(!G.on||!S.on||d
 document.addEventListener('visibilitychange',()=>document.hidden?hush():(S.ac&&wake()));
 addEventListener('pointerup',wake,true);addEventListener('keydown',wake);
 $('btnSound').addEventListener('click',()=>{S.on=!S.on;$('btnSound').firstChild.textContent=S.on?'♪':'♪̸';$('btnSound').classList.toggle('off',!S.on);$('btnSound').setAttribute('aria-pressed',S.on);S.on?wake():hush();});
-$('btnMood').addEventListener('click',()=>{setMood(M.i+1);S.music&&S.music.setMood(M.i);});
 function atmosphere(dt){
  if(!G.on)return;
  M.t+=dt;M.amp=Math.min(1,M.amp+dt*.25);
