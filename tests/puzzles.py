@@ -31,7 +31,8 @@ with sync_playwright() as p:
             if o[s]!=s:
                 pg.touchscreen.tap(195,slot_y(s));pg.wait_for_timeout(300);pg.touchscreen.tap(195,slot_y(o.index(s)));pg.wait_for_timeout(300)
         check(pg.evaluate('__studio.puzzle.now.solved'),f'{eng} cascade solved by tapping')
-        check(pg.is_visible('#next'),f'{eng} next puzzle offered');settle();pg.screenshot(path=f'{out}/{eng}-cascade-solved.png')
+        check(pg.evaluate("__studio.puzzle.now.id==='cascade'"),f'{eng} solving tap does not skip ahead')
+        pg.wait_for_selector('#next',state='visible',timeout=10000);check(True,f'{eng} next puzzle offered');settle();pg.screenshot(path=f'{out}/{eng}-cascade-solved.png')
         pg.tap('#btnBoom');pg.wait_for_timeout(1800);check(pg.evaluate('__studio.sim.state!==0'),f'{eng} solved scene is a playground')
         pg.tap('#next');settle();check(pg.evaluate("__studio.puzzle.now.id==='angle'&&!__studio.puzzle.now.solved"),f'{eng} angle puzzle unlocked')
         pg.screenshot(path=f'{out}/{eng}-angle-start.png')

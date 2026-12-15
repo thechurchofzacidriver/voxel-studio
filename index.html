@@ -1048,7 +1048,8 @@ function solve(){
  const p=G.puzzle;p.solved=true;solvedCount=Math.max(solvedCount,p.at+1);try{localStorage.setItem('voxel-puzzles',solvedCount);}catch(e){}
  if(p.id==='angle'){yawT=p.target.yaw;pitchT=p.target.pitch;puzzleShow(Puzzles.angle(sim.n,p.target.yaw,p.target.pitch,p.dist,true));}
  legend();S.music&&S.music.bloom();navigator.vibrate&&navigator.vibrate(30);say('حل شد ✦ حالا با آن بازی کنید');
- $('next').hidden=p.at+1>=Puzzles.LIST.length;
+ /* shown late, so the tap that solved the puzzle cannot also press it */
+ if(p.at+1<Puzzles.LIST.length)setTimeout(()=>{if(G.puzzle===p)$('next').hidden=false;},900);
 }
 function slotAt(y){
  const b=basis(),vp=mul4(persp(state.fov*Math.PI/180,canvas.width/canvas.height,.05,80),view(b)),r=canvas.getBoundingClientRect(),k=G.puzzle.order.length;
