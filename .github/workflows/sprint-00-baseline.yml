@@ -58,6 +58,9 @@ jobs:
       - name: Game-side stage package loader and round-trip
         run: node tests/game_stage_loader.mjs
 
+      - name: Puzzle rules
+        run: node tests/check_puzzles.js
+
       - name: Story interaction flow
         run: python tests/story_flow.py artifacts/story
 
@@ -66,6 +69,9 @@ jobs:
 
       - name: Mobile and browser smoke tests
         run: python tests/browser.py artifacts/browser
+
+      - name: Puzzle flow
+        run: python tests/puzzles.py artifacts/puzzles
 
       - name: Studio independence and editor behaviour
         run: python tests/studio.py artifacts/studio
