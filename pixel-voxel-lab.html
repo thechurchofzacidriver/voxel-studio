@@ -112,7 +112,7 @@ function cube(x,y,s,c){
  polygon(left,shade(c,-34));polygon(right,shade(c,-16));polygon(top,c,'#ffffff20');
 }
 function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');}
-function iso(x,y,z=0){return {x:480+(x-y)*43,y:290+(x+y)*22-z*42};}
+function iso(x,y,z=0){const px=state.player.x,py=state.player.y;return {x:480+(x-y-px+py)*43,y:350+(x+y-px-py)*22-z*42};}
 function drawGround(){
  ctx.fillStyle='#191b2c';ctx.fillRect(0,0,W,H);
  // distant sky and pixel-like stars
@@ -139,6 +139,8 @@ function drawGround(){
  for(let i=0;i<4;i++){ctx.fillStyle='#d96c78';ctx.fillRect(t.x-15+i*12,t.y-72+(i%2)*14,7,8);}
  // stepping stones
  for(let i=0;i<4;i++){let s=iso(-.5+i*.8,3.7,.1);cube(s.x,s.y,11,'#d8c7a9');}
+ // A reward from the nested pixel world physically changes the courtyard.
+ if(state.won){const r=iso(0,4,.18);cube(r.x,r.y,16,'#91e0c3');cube(r.x,r.y-14,11,'#f3d58a');ctx.fillStyle='#fff0c0';ctx.fillRect(r.x-3,r.y-31,6,6);}
 }
 function drawSprite(x,y,scale=4){
  const colors={'0':null,'1':'#563e61','2':'#f18ab1','3':'#fff0d8','4':'#91e0c3'};
@@ -175,7 +177,7 @@ function drawConverted(){
 function drawVoxel(){
  drawGround();drawArtifact();drawConverted();
  // pixel sprite visitor in the voxel yard
- drawSprite(635,355,3);
+ const visitor=iso(3.2,-1.2,.2);drawSprite(visitor.x-16,visitor.y-35,3);
  drawVoxelPlayer();
  // gate
  const g=iso(4,1,.1);ctx.fillStyle='#263044';ctx.fillRect(g.x-25,g.y-70,50,75);ctx.strokeStyle=state.gateOpen?'#91e0c3':'#f3d58a';ctx.lineWidth=4;ctx.strokeRect(g.x-25,g.y-70,50,75);
@@ -191,8 +193,8 @@ function drawPixelWorld(){
   if(wall){ctx.fillStyle='#526782';ctx.fillRect(xx+4,yy+4,tile-8,7);ctx.fillStyle='#2d3854';ctx.fillRect(xx+5,yy+tile-8,tile-10,4);}
   else if((x+y)%5===0){ctx.fillStyle='#9ab58c';ctx.fillRect(xx+12,yy+13,6,6);ctx.fillRect(xx+30,yy+28,4,4);}
  }
- // glowing exit portal
- ctx.fillStyle='#f3d58a';ctx.fillRect(ox+14*tile+10,oy+9*tile+8,26,28);ctx.fillStyle='#fff0c0';ctx.fillRect(ox+14*tile+16,oy+9*tile+13,14,18);
+ // glowing exit portal, carrying the voxel courtyard's mint-and-gold signature
+ ctx.fillStyle='#91e0c3';ctx.fillRect(ox+14*tile+6,oy+9*tile+4,34,36);ctx.fillStyle='#f3d58a';ctx.fillRect(ox+14*tile+11,oy+9*tile+9,24,26);ctx.fillStyle='#fff0c0';ctx.fillRect(ox+14*tile+17,oy+9*tile+14,12,16);
  // pixel player
  const px=ox+state.pixelPlayer.x*tile+10,py=oy+state.pixelPlayer.y*tile+8;
  ctx.fillStyle='#f18ab1';ctx.fillRect(px+4,py,24,28);ctx.fillStyle='#563e61';ctx.fillRect(px,py+8,32,17);ctx.fillStyle='#fff0d8';ctx.fillRect(px+9,py+8,4,4);ctx.fillRect(px+21,py+8,4,4);ctx.fillStyle='#91e0c3';ctx.fillRect(px+9,py+21,15,4);
@@ -203,7 +205,7 @@ function render(){state.frame++;if(state.mode==='voxel')drawVoxel();else drawPix
 function setStatus(t){$('status').textContent=t;}
 function sync(){
  $('sceneLabel').textContent=state.mode==='voxel'?'جهان سه‌بعدی · حیاط':'جهان دوبعدی · باغ پیکسلی';
- $('hint').textContent=state.mode==='voxel'?'با کلیدهای جهت‌نما حرکت کن · روی نشانه‌ی درخشان کلیک کن':'در باغ پیکسلی با کلیدهای جهت‌نما به دروازه‌ی روشن برس';
+ $('hint').textContent=state.mode==='voxel'?'با کلیدها یا پیکان‌های لمسی حرکت کن؛ دوربین همراه شخصیت است.':'با کلیدها یا پیکان‌های لمسی در مسیر پیکسلی حرکت کن.';
  $('collect').disabled=state.found||state.mode!=='voxel';
  $('convert').disabled=!state.found||state.converted||state.mode!=='voxel';
  $('gate').disabled=state.mode!=='voxel';
@@ -234,14 +236,14 @@ function move(dx,dy){
  }else{
   const nx=state.pixelPlayer.x+dx,ny=state.pixelPlayer.y+dy;
   if(map[ny]&&map[ny][nx]==='0')state.pixelPlayer={x:nx,y:ny};
-  if(state.pixelPlayer.x===14&&state.pixelPlayer.y===9){state.won=true;setStatus('دروازه را پیدا کردی! معمای پیکسلی کامل شد؛ می‌توانی به حیاط برگردی.');$('objective').textContent='مرحله‌ی پیکسلی کامل شد؛ با دکمه‌ی بازگشت نتیجه را در حیاط ببین.';}
+  if(state.pixelPlayer.x===14&&state.pixelPlayer.y===9){state.won=true;setStatus('دروازه را پیدا کردی! اثر جهان پیکسلی اکنون به حیاط وکسلی منتقل می‌شود.');$('objective').textContent='مرحله‌ی پیکسلی کامل شد؛ به حیاط برگرد و تغییر تازه را پیدا کن.';}
  }
 }
 window.addEventListener('keydown',e=>{
  const keys={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
  if(keys[e.key]){e.preventDefault();move(...keys[e.key]);}
 });
-document.querySelectorAll('[data-move]').forEach(btn=>{const dir=btn.dataset.move.split(',').map(Number);btn.addEventListener('pointerdown',e=>{e.preventDefault();move(dir[0],dir[1]);});});
+document.querySelectorAll('[data-move]').forEach(btn=>{const dir=btn.dataset.move.split(',').map(Number);let held=null;const step=()=>move(dir[0],dir[1]);btn.addEventListener('pointerdown',e=>{e.preventDefault();step();});btn.addEventListener('contextmenu',e=>e.preventDefault());});
 canvas.addEventListener('pointerdown',e=>{if(state.mode!=='voxel')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,p=iso(1,0,.6);if(Math.hypot(x-p.x,y-p.y)<55)collect();});
 $('collect').addEventListener('click',collect);$('convert').addEventListener('click',convert);$('gate').addEventListener('click',enterPixel);$('return').addEventListener('click',returnVoxel);$('reset').addEventListener('click',reset);
 sync();render();
